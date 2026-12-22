@@ -1,5 +1,14 @@
-import type { PlaceCandidate, Platform } from '../types.ts';
+import type { ItemCategory, PlaceCandidate, Platform } from '../types.ts';
 import type { Coordinates } from './geo.ts';
+
+export interface EnrichItemResult {
+  ai_enabled: boolean;
+  fallback: boolean;
+  clean_title: string | null;
+  description: string | null;
+  category: ItemCategory | null;
+  place: PlaceCandidate | null;
+}
 
 export interface ResolveLinkResult {
   platform: Platform;
@@ -147,6 +156,61 @@ export async function resolveGoogleMapsLink(
       latitude: typeof data.latitude === 'number' ? data.latitude : null,
       longitude: typeof data.longitude === 'number' ? data.longitude : null,
       fallback: Boolean(data.fallback),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export async function enrichItemWithAI(
+  input: {
+    title?: string | null;
+    author_name?: string | null;
+    url?: string | null;
+    notes?: string | null;
+    coords?: Coordinates | null;
+  },
+  accessToken: string | undefined
+): Promise<EnrichItemResult> {
+  const fallback: EnrichItemResult = {
+    ai_enabled: false,
+    fallback: true,
+    clean_title: null,
+    description: null,
+    category: null,
+    place: null,
+  };
+
+  if (!apiBaseUrl || !accessToken) {
+    return fallback;
+  }
+
+  try {
+    const res = await fetch(`${apiBaseUrl}/api/ai/enrich-item`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        title: input.title ?? null,
+        author_name: input.author_name ?? null,
+        url: input.url ?? null,
+        notes: input.notes ?? null,
+        lat: input.coords?.latitude,
+        lon: input.coords?.longitude,
+      }),
+    });
+
+    if (!res.ok) return fallback;
+    const data = (await res.json()) as Partial<EnrichItemResult>;
+    return {
+      ai_enabled: Boolean(data.ai_enabled),
+      fallback: Boolean(data.fallback),
+      clean_title: typeof data.clean_title === 'string' ? data.clean_title : null,
+      description: typeof data.description === 'string' ? data.description : null,
+      category: data.category ?? null,
+      place: data.place ?? null,
     };
   } catch {
     return fallback;

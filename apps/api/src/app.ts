@@ -1,5 +1,9 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import {
+  enrichItemWithGemini,
+  expandIndonesianPlaceWithGemini,
+} from './lib/gemini.ts';
 import { InvalidMapsLinkError, resolveGoogleMapsUrl } from './lib/maps-resolver.ts';
 import { fetchInstagramMetadata, fetchTikTokMetadata } from './lib/metadata.ts';
 import { searchPlacesNominatim } from './lib/places.ts';
@@ -106,7 +110,7 @@ export function createApp(options: { fetchImpl?: typeof fetch } = {}) {
     const lon = lonRaw !== undefined ? Number(lonRaw) : undefined;
 
     const cacheKey = new Request(
-      `https://cache.pindate.internal/v2/places?q=${encodeURIComponent(q.toLowerCase())}&lat=${
+      `https://cache.pindate.internal/v3/places?q=${encodeURIComponent(q.toLowerCase())}&lat=${
         lat !== undefined && Number.isFinite(lat) ? lat.toFixed(2) : ''
       }&lon=${lon !== undefined && Number.isFinite(lon) ? lon.toFixed(2) : ''}`
     );
@@ -129,11 +133,26 @@ export function createApp(options: { fetchImpl?: typeof fetch } = {}) {
       }
     }
 
-    const results = await searchPlacesNominatim(q, {
+    let results = await searchPlacesNominatim(q, {
       lat: lat !== undefined && Number.isFinite(lat) ? lat : undefined,
       lon: lon !== undefined && Number.isFinite(lon) ? lon : undefined,
       fetchImpl,
     });
+
+    if (results.length === 0 && c.env?.GEMINI_API_KEY) {
+      const expanded = await expandIndonesianPlaceWithGemini(
+        q,
+        c.env.GEMINI_API_KEY,
+        fetchImpl
+      );
+      if (expanded) {
+        results = await searchPlacesNominatim(expanded, {
+          lat: lat !== undefined && Number.isFinite(lat) ? lat : undefined,
+          lon: lon !== undefined && Number.isFinite(lon) ? lon : undefined,
+          fetchImpl,
+        });
+      }
+    }
 
     const response = c.json({ ok: true, results }, 200);
     response.headers.set('Cache-Control', 'public, max-age=86400');
@@ -143,6 +162,39 @@ export function createApp(options: { fetchImpl?: typeof fetch } = {}) {
     }
 
     return response;
+  });
+
+  app.post('/api/ai/enrich-item', requireSupabaseAuth(fetchImpl), async (c) => {
+    let body: {
+      title?: unknown;
+      author_name?: unknown;
+      url?: unknown;
+      notes?: unknown;
+      lat?: unknown;
+      lon?: unknown;
+    };
+    try {
+      body = (await c.req.json()) as typeof body;
+    } catch {
+      return c.json({ ok: false, error: 'Body JSON tidak valid.' }, 400);
+    }
+
+    const result = await enrichItemWithGemini(
+      {
+        title: typeof body.title === 'string' ? body.title : null,
+        author_name: typeof body.author_name === 'string' ? body.author_name : null,
+        url: typeof body.url === 'string' ? body.url : null,
+        notes: typeof body.notes === 'string' ? body.notes : null,
+      },
+      c.env?.GEMINI_API_KEY,
+      {
+        fetchImpl,
+        lat: typeof body.lat === 'number' ? body.lat : undefined,
+        lon: typeof body.lon === 'number' ? body.lon : undefined,
+      }
+    );
+
+    return c.json(result, 200);
   });
 
   app.post('/api/resolve-maps', requireSupabaseAuth(fetchImpl), async (c) => {

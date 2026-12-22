@@ -141,7 +141,7 @@ export function ItemCard({ item, onSelect }: ItemCardProps) {
               </p>
             ) : null}
 
-            {item.status === 'planned' && item.notes ? (
+            {item.status !== 'done' && item.notes ? (
               <p className="truncate text-[11px] font-semibold text-espresso/75">
                 {item.notes}
               </p>

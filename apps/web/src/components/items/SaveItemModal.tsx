@@ -3,11 +3,12 @@ import {
   InstagramLogo,
   LinkSimple,
   MagicWand,
+  Sparkle,
   TiktokLogo,
   WarningCircle,
 } from '@phosphor-icons/react';
 import { useAuth } from '../../contexts/AuthContext.tsx';
-import { resolveLinkMetadata } from '../../lib/api.ts';
+import { enrichItemWithAI, resolveLinkMetadata } from '../../lib/api.ts';
 import { extractSupportedLink } from '../../lib/link-parser.ts';
 import { supabase } from '../../lib/supabase.ts';
 import {
@@ -67,9 +68,65 @@ export function SaveItemModal({
   });
 
   const [resolving, setResolving] = useState(false);
+  const [enriching, setEnriching] = useState(false);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
   const [usedFallback, setUsedFallback] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const runAiEnrich = useCallback(
+    async (
+      source: {
+        title?: string | null;
+        author_name?: string | null;
+        url?: string | null;
+        notes?: string | null;
+      },
+      silent = false
+    ) => {
+      if (!session?.access_token) return;
+      setEnriching(true);
+      if (!silent) setAiNotice(null);
+      try {
+        const ai = await enrichItemWithAI(
+          { ...source, coords: userCoords },
+          session.access_token
+        );
+        if (!ai.ai_enabled) {
+          if (!silent) {
+            setAiNotice(
+              'Gemini AI belum aktif di server (GEMINI_API_KEY belum dipasang).'
+            );
+          }
+          return;
+        }
+        if (ai.clean_title) setTitle(ai.clean_title);
+        if (ai.description) setNotes(ai.description);
+        if (ai.category) setCategory(ai.category);
+        if (ai.place) {
+          setLocation({
+            place_name: ai.place.place_name,
+            address: ai.place.address,
+            latitude: ai.place.latitude,
+            longitude: ai.place.longitude,
+            google_maps_url: ai.place.google_maps_url ?? null,
+          });
+        }
+        if (!ai.fallback) {
+          setAiNotice(
+            ai.place
+              ? `✨ AI mengisi deskripsi, kategori & pin lokasi (${ai.place.place_name})!`
+              : '✨ AI merapikan judul, deskripsi & kategori!'
+          );
+        } else if (!silent) {
+          setAiNotice('AI belum bisa membaca detail tambahan dari teks ini.');
+        }
+      } finally {
+        setEnriching(false);
+      }
+    },
+    [session?.access_token, userCoords]
+  );
 
   const runResolve = useCallback(
     async (raw: string) => {
@@ -80,6 +137,7 @@ export function SaveItemModal({
       }
 
       setError(null);
+      setAiNotice(null);
       setUrlInput(parsed.url);
       setPlatform(parsed.platform);
       setResolving(true);
@@ -99,8 +157,19 @@ export function SaveItemModal({
       setThumbnailUrl(meta.thumbnail_url);
       setUsedFallback(meta.fallback);
       setResolving(false);
+
+      if (meta.title || meta.author_name) {
+        void runAiEnrich(
+          {
+            title: meta.title,
+            author_name: meta.author_name,
+            url: meta.canonical_url,
+          },
+          true
+        );
+      }
     },
-    [session?.access_token]
+    [runAiEnrich, session?.access_token]
   );
 
   useEffect(() => {
@@ -172,7 +241,7 @@ export function SaveItemModal({
           category,
           status,
           planned_date: status === 'planned' && plannedDate ? plannedDate : null,
-          notes: status === 'planned' && notes.trim() ? notes.trim() : null,
+          notes: notes.trim() || null,
           place_name: location.place_name,
           address: location.address,
           latitude: location.latitude,
@@ -285,9 +354,28 @@ export function SaveItemModal({
         </div>
 
         <div className="space-y-1">
-          <label className="text-xs font-bold text-espresso/80 pl-1">
-            Judul
-          </label>
+          <div className="flex items-center justify-between gap-2 pl-1">
+            <label className="text-xs font-bold text-espresso/80">Judul</label>
+            <button
+              type="button"
+              disabled={enriching || (!title.trim() && !notes.trim())}
+              onClick={() =>
+                void runAiEnrich(
+                  {
+                    title,
+                    author_name: authorName,
+                    url: canonicalUrl ?? urlInput,
+                    notes,
+                  },
+                  false
+                )
+              }
+              className="inline-flex items-center gap-1 rounded-full border-2 border-espresso bg-butter px-2.5 py-0.5 font-display text-[11px] font-semibold text-espresso cursor-pointer disabled:opacity-50"
+            >
+              <Sparkle size={12} weight="duotone" />
+              {enriching ? 'AI bekerja...' : 'Isi Deskripsi & Peta (AI)'}
+            </button>
+          </div>
           <StickerInput
             type="text"
             placeholder="Contoh: Ramen hidden gem di Blok M"
@@ -295,6 +383,24 @@ export function SaveItemModal({
             onChange={(e) => setTitle(e.target.value)}
             maxLength={300}
             required
+          />
+          {aiNotice ? (
+            <p className="text-[11px] font-bold text-espresso/80 rounded-xl bg-sage/40 border border-espresso/30 px-2.5 py-1.5">
+              {aiNotice}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="space-y-1">
+          <label className="text-xs font-bold text-espresso/80 pl-1">
+            Deskripsi / Catatan (opsional)
+          </label>
+          <textarea
+            rows={2}
+            placeholder="Ringkasan tempat, menu wajib coba, atau catatan..."
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="w-full rounded-2xl border-2 border-espresso bg-cream px-4 py-2.5 text-sm font-semibold text-espresso placeholder:text-espresso/45 focus:outline-none focus:ring-2 focus:ring-pink"
           />
         </div>
 

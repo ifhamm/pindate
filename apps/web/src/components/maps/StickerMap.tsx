@@ -36,6 +36,11 @@ interface StickerMapProps {
 }
 
 const DEFAULT_CENTER: [number, number] = [106.8456, -6.2088]; // Jakarta [lng, lat]
+// Batas wilayah Indonesia (Sabang–Merauke, Miangas–Rote)
+const INDONESIA_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [94.8, -11.2],
+  [141.1, 6.2],
+];
 const ROUTE_SOURCE_ID = 'pindate-route-source';
 const ROUTE_LAYER_ID = 'pindate-route-layer';
 
@@ -249,6 +254,9 @@ export function StickerMap({
       style: MAP_STYLES[theme],
       center: initialCenter,
       zoom: focusLat !== null && focusLng !== null ? 15 : 12.2,
+      minZoom: 4.5,
+      maxBounds: INDONESIA_MAX_BOUNDS,
+      maxPitch: 0,
       attributionControl: { compact: true },
     });
 

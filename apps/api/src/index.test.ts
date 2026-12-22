@@ -687,4 +687,133 @@ describe('PinDate API', () => {
       fallback: true,
     });
   });
+
+  it('excludes foreign places outside Indonesia in GET /api/places/search', async () => {
+    const app = createApp({
+      fetchImpl: createMockFetch((url) => {
+        if (url.startsWith('https://geocode.arcgis.com/')) {
+          return Response.json({
+            candidates: [
+              {
+                address: 'Jakarta Street, Berlin',
+                location: { x: 13.405, y: 52.52 },
+                attributes: { PlaceName: 'Berlin Cafe', Place_addr: 'Berlin, Germany' },
+              },
+            ],
+          });
+        }
+        if (url.startsWith('https://photon.komoot.io/api/')) {
+          return Response.json({
+            features: [
+              {
+                geometry: { coordinates: [2.3522, 48.8566] },
+                properties: { name: 'Paris Bistro', countrycode: 'FR' },
+              },
+            ],
+          });
+        }
+        return Response.json([]);
+      }),
+    });
+
+    const res = await app.request(
+      '/api/places/search?q=Cafe',
+      { headers: { Authorization: 'Bearer valid-token' } },
+      TEST_ENV
+    );
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true, results: [] });
+  });
+
+  it('enriches item title, description, category, and verified Indonesian place via Gemini AI', async () => {
+    const app = createApp({
+      fetchImpl: createMockFetch((url) => {
+        if (url.startsWith('https://generativelanguage.googleapis.com/')) {
+          return Response.json({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        clean_title: 'Bakmi Karet Enak di Blok M',
+                        description:
+                          'Bakmi karet halal dengan chili oil wangi, pas untuk makan siang santai di area Blok M.',
+                        category: 'kuliner',
+                        place_name: 'M Bloc Space',
+                        place_query: 'M Bloc Space, Jakarta Selatan',
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          });
+        }
+        if (url.startsWith('https://geocode.arcgis.com/')) {
+          return Response.json({
+            candidates: [
+              {
+                address: 'M Bloc Space',
+                location: { x: 106.7982, y: -6.2444 },
+                attributes: {
+                  PlaceName: 'M Bloc Space',
+                  Place_addr: 'Jl. Panglima Polim, Jakarta Selatan',
+                },
+              },
+            ],
+          });
+        }
+        return Response.json({ features: [] });
+      }),
+    });
+
+    const noKeyRes = await app.request(
+      '/api/ai/enrich-item',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer valid-token',
+        },
+        body: JSON.stringify({ title: 'Bakmi viral #fyp' }),
+      },
+      TEST_ENV
+    );
+    assert.equal(noKeyRes.status, 200);
+    const noKeyData = (await noKeyRes.json()) as { ai_enabled: boolean };
+    assert.equal(noKeyData.ai_enabled, false);
+
+    const res = await app.request(
+      '/api/ai/enrich-item',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer valid-token',
+        },
+        body: JSON.stringify({
+          title: 'HIDDEN GEM BAKMI KARET BLOK M #fyp #kulinerjkt',
+          author_name: 'kulinerjkt',
+        }),
+      },
+      { ...TEST_ENV, GEMINI_API_KEY: 'test-gemini-key' }
+    );
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {
+      ok: true,
+      ai_enabled: true,
+      fallback: false,
+      clean_title: 'Bakmi Karet Enak di Blok M',
+      description:
+        'Bakmi karet halal dengan chili oil wangi, pas untuk makan siang santai di area Blok M.',
+      category: 'kuliner',
+      place: {
+        place_name: 'M Bloc Space',
+        address: 'Jl. Panglima Polim, Jakarta Selatan',
+        latitude: -6.2444,
+        longitude: 106.7982,
+      },
+    });
+  });
 });

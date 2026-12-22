@@ -12,6 +12,13 @@ export interface SearchPlacesOptions {
   timeoutMs?: number;
 }
 
+export const INDONESIA_BOUNDS = {
+  minLat: -11.2,
+  maxLat: 6.2,
+  minLon: 94.8,
+  maxLon: 141.1,
+} as const;
+
 const DEFAULT_INDO_BIAS = { lat: -6.2088, lon: 106.8456 }; // Jakarta / Indonesia bias
 
 interface ArcGisCandidate {
@@ -48,14 +55,14 @@ interface NominatimItem {
   lon?: unknown;
 }
 
-function isValidCoord(lat: number, lon: number): boolean {
+export function isInsideIndonesia(lat: number, lon: number): boolean {
   return (
     Number.isFinite(lat) &&
     Number.isFinite(lon) &&
-    lat >= -90 &&
-    lat <= 90 &&
-    lon >= -180 &&
-    lon <= 180
+    lat >= INDONESIA_BOUNDS.minLat &&
+    lat <= INDONESIA_BOUNDS.maxLat &&
+    lon >= INDONESIA_BOUNDS.minLon &&
+    lon <= INDONESIA_BOUNDS.maxLon
   );
 }
 
@@ -105,7 +112,7 @@ async function searchArcGisIndonesia(
     for (const raw of payload.candidates as ArcGisCandidate[]) {
       const lat = Number(raw.location?.y);
       const lon = Number(raw.location?.x);
-      if (!isValidCoord(lat, lon)) continue;
+      if (!isInsideIndonesia(lat, lon)) continue;
 
       const placeNameRaw =
         typeof raw.attributes?.PlaceName === 'string'
@@ -149,7 +156,8 @@ async function searchPhotonIndonesia(
     q: query,
     lat: String(bias.lat),
     lon: String(bias.lon),
-    limit: '8',
+    limit: '10',
+    bbox: `${INDONESIA_BOUNDS.minLon},${INDONESIA_BOUNDS.minLat},${INDONESIA_BOUNDS.maxLon},${INDONESIA_BOUNDS.maxLat}`,
   });
 
   try {
@@ -170,16 +178,22 @@ async function searchPhotonIndonesia(
     if (!Array.isArray(payload.features)) return [];
 
     const indoResults: PlaceSearchResult[] = [];
-    const otherResults: PlaceSearchResult[] = [];
 
     for (const feat of payload.features as PhotonFeature[]) {
       const coords = feat.geometry?.coordinates;
       if (!Array.isArray(coords) || coords.length < 2) continue;
       const lon = Number(coords[0]);
       const lat = Number(coords[1]);
-      if (!isValidCoord(lat, lon)) continue;
+      if (!isInsideIndonesia(lat, lon)) continue;
 
       const props = feat.properties ?? {};
+      const cc =
+        typeof props.countrycode === 'string'
+          ? props.countrycode.toUpperCase()
+          : '';
+      // Ketat hanya Indonesia!
+      if (cc !== 'ID') continue;
+
       const name = typeof props.name === 'string' ? props.name.trim() : '';
       const street = typeof props.street === 'string' ? props.street.trim() : '';
       const house =
@@ -201,25 +215,15 @@ async function searchPhotonIndonesia(
       const address =
         addressParts.length > 0 ? addressParts.join(', ') : placeName;
 
-      const entry: PlaceSearchResult = {
+      indoResults.push({
         place_name: placeName,
         address,
         latitude: lat,
         longitude: lon,
-      };
-
-      const cc =
-        typeof props.countrycode === 'string'
-          ? props.countrycode.toUpperCase()
-          : '';
-      if (cc === 'ID') {
-        indoResults.push(entry);
-      } else {
-        otherResults.push(entry);
-      }
+      });
     }
 
-    return [...indoResults, ...otherResults.slice(0, 2)];
+    return indoResults;
   } catch {
     return [];
   }
@@ -234,16 +238,12 @@ export async function searchPlacesNominatim(
 
   const fetchImpl = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? 4500;
-  const bias = {
-    lat:
-      typeof options.lat === 'number' && Number.isFinite(options.lat)
-        ? options.lat
-        : DEFAULT_INDO_BIAS.lat,
-    lon:
-      typeof options.lon === 'number' && Number.isFinite(options.lon)
-        ? options.lon
-        : DEFAULT_INDO_BIAS.lon,
-  };
+  const bias =
+    typeof options.lat === 'number' &&
+    typeof options.lon === 'number' &&
+    isInsideIndonesia(options.lat, options.lon)
+      ? { lat: options.lat, lon: options.lon }
+      : DEFAULT_INDO_BIAS;
 
   const [arcRes, photonRes] = await Promise.all([
     searchArcGisIndonesia(query, bias, fetchImpl, timeoutMs),
@@ -262,12 +262,14 @@ export async function searchPlacesNominatim(
     return merged;
   }
 
-  // Fallback terakhir ke Nominatim OpenStreetMap (prioritas Indonesia)
+  // Fallback terakhir ke Nominatim OpenStreetMap (ketat Indonesia)
   const params = new URLSearchParams({
     format: 'jsonv2',
     limit: '5',
     addressdetails: '1',
     countrycodes: 'id',
+    bounded: '1',
+    viewbox: `${INDONESIA_BOUNDS.minLon},${INDONESIA_BOUNDS.maxLat},${INDONESIA_BOUNDS.maxLon},${INDONESIA_BOUNDS.minLat}`,
     q: query,
   });
 
@@ -291,7 +293,7 @@ export async function searchPlacesNominatim(
     for (const raw of data as NominatimItem[]) {
       const lat = Number(raw.lat);
       const lon = Number(raw.lon);
-      if (!isValidCoord(lat, lon)) continue;
+      if (!isInsideIndonesia(lat, lon)) continue;
 
       const displayName =
         typeof raw.display_name === 'string' ? raw.display_name.trim() : '';

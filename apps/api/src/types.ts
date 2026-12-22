@@ -4,6 +4,7 @@ export interface Bindings {
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
   ALLOWED_ORIGINS: string;
+  GEMINI_API_KEY?: string;
 }
 
 export interface AuthUser {
