@@ -354,4 +354,189 @@ describe('PinDate API', () => {
       fallback: true,
     });
   });
+
+  it('rejects GET /api/places/search without token with 401', async () => {
+    const app = createApp({ fetchImpl: createMockFetch(() => new Response('nope', { status: 500 })) });
+    const res = await app.request('/api/places/search?q=Blok+M', {}, TEST_ENV);
+    assert.equal(res.status, 401);
+  });
+
+  it('rejects GET /api/places/search with short query with 400', async () => {
+    const app = createApp({ fetchImpl: createMockFetch(() => new Response('nope', { status: 500 })) });
+    const res = await app.request(
+      '/api/places/search?q=a',
+      { headers: { Authorization: 'Bearer valid-token' } },
+      TEST_ENV
+    );
+    assert.equal(res.status, 400);
+  });
+
+  it('returns normalized Nominatim place search results', async () => {
+    const app = createApp({
+      fetchImpl: createMockFetch((url) => {
+        if (url.startsWith('https://nominatim.openstreetmap.org/search?')) {
+          return Response.json([
+            {
+              name: 'M Bloc Space',
+              display_name: 'M Bloc Space, Jl. Panglima Polim, Jakarta Selatan',
+              lat: '-6.2444',
+              lon: '106.7982',
+            },
+          ]);
+        }
+        return new Response('not found', { status: 404 });
+      }),
+    });
+
+    const res = await app.request(
+      '/api/places/search?q=M+Bloc&lat=-6.24&lon=106.8',
+      { headers: { Authorization: 'Bearer valid-token' } },
+      TEST_ENV
+    );
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {
+      ok: true,
+      results: [
+        {
+          place_name: 'M Bloc Space',
+          address: 'M Bloc Space, Jl. Panglima Polim, Jakarta Selatan',
+          latitude: -6.2444,
+          longitude: 106.7982,
+        },
+      ],
+    });
+  });
+
+  it('rejects POST /api/resolve-maps without token and non-Google-Maps URLs', async () => {
+    const app = createApp({ fetchImpl: createMockFetch(() => new Response('nope', { status: 500 })) });
+    const unauth = await app.request(
+      '/api/resolve-maps',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: 'https://maps.app.goo.gl/abc' }),
+      },
+      TEST_ENV
+    );
+    assert.equal(unauth.status, 401);
+
+    const badDomain = await app.request(
+      '/api/resolve-maps',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer valid-token',
+        },
+        body: JSON.stringify({ url: 'https://evil.example.com/maps/place/x' }),
+      },
+      TEST_ENV
+    );
+    assert.equal(badDomain.status, 400);
+  });
+
+  it('blocks SSRF redirects on POST /api/resolve-maps', async () => {
+    const app = createApp({
+      fetchImpl: createMockFetch((url) => {
+        if (url === 'https://maps.app.goo.gl/ssrf') {
+          return new Response(null, {
+            status: 302,
+            headers: { Location: 'https://internal.example.com/secret' },
+          });
+        }
+        return new Response('unexpected', { status: 500 });
+      }),
+    });
+
+    const res = await app.request(
+      '/api/resolve-maps',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer valid-token',
+        },
+        body: JSON.stringify({ url: 'https://maps.app.goo.gl/ssrf' }),
+      },
+      TEST_ENV
+    );
+    assert.equal(res.status, 400);
+  });
+
+  it('resolves maps.app.goo.gl redirect and prioritizes !3d!4d coordinates', async () => {
+    const app = createApp({
+      fetchImpl: createMockFetch((url) => {
+        if (url === 'https://maps.app.goo.gl/mbloc') {
+          return new Response(null, {
+            status: 302,
+            headers: {
+              Location:
+                'https://www.google.com/maps/place/M+Bloc+Space/@-6.2400,106.7900,17z/data=!3d-6.2444!4d106.7982',
+            },
+          });
+        }
+        return new Response('ok', { status: 200 });
+      }),
+    });
+
+    const res = await app.request(
+      '/api/resolve-maps',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer valid-token',
+        },
+        body: JSON.stringify({ url: 'https://maps.app.goo.gl/mbloc' }),
+      },
+      TEST_ENV
+    );
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {
+      ok: true,
+      google_maps_url:
+        'https://www.google.com/maps/place/M+Bloc+Space/@-6.2400,106.7900,17z/data=!3d-6.2444!4d106.7982',
+      place_name: 'M Bloc Space',
+      address: null,
+      latitude: -6.2444,
+      longitude: 106.7982,
+      fallback: false,
+    });
+  });
+
+  it('returns fallback true when Google Maps link has no extractable coordinates', async () => {
+    const app = createApp({
+      fetchImpl: createMockFetch((url) => {
+        if (url.startsWith('https://nominatim.openstreetmap.org/search?')) {
+          return Response.json([]);
+        }
+        return new Response('ok', { status: 200 });
+      }),
+    });
+
+    const res = await app.request(
+      '/api/resolve-maps',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer valid-token',
+        },
+        body: JSON.stringify({
+          url: 'https://www.google.com/maps/place/Tempat+Misterius',
+        }),
+      },
+      TEST_ENV
+    );
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {
+      ok: true,
+      google_maps_url: 'https://www.google.com/maps/place/Tempat+Misterius',
+      place_name: 'Tempat Misterius',
+      address: null,
+      latitude: null,
+      longitude: null,
+      fallback: true,
+    });
+  });
 });

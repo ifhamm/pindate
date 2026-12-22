@@ -43,8 +43,49 @@ export interface WishlistItem {
   notes: string | null;
   rating: number | null;
   review: string | null;
+  place_name: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  google_maps_url: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface PlaceCandidate {
+  place_name: string;
+  address: string | null;
+  latitude: number;
+  longitude: number;
+  google_maps_url?: string | null;
+}
+
+export interface Itinerary {
+  id: string;
+  space_id: string;
+  created_by: string | null;
+  title: string;
+  trip_date: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ItineraryStop {
+  id: string;
+  itinerary_id: string;
+  space_id: string;
+  item_id: string | null;
+  custom_title: string | null;
+  place_name: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  google_maps_url: string | null;
+  time_slot: string | null;
+  sort_order: number;
+  notes: string | null;
+  is_visited: boolean;
+  created_at: string;
 }
 
 export interface CategoryMeta {
@@ -52,12 +93,13 @@ export interface CategoryMeta {
   label: string;
   emoji: string;
   bgClass: string;
+  hex: string;
 }
 
 export const CATEGORIES: CategoryMeta[] = [
-  { id: 'kuliner', label: 'Kuliner', emoji: '🍜', bgClass: 'bg-butter' },
-  { id: 'date', label: 'Date/Nongkrong', emoji: '☕', bgClass: 'bg-pink' },
-  { id: 'nonton', label: 'Nonton', emoji: '🎬', bgClass: 'bg-sage' },
-  { id: 'kado', label: 'Kado/Barang', emoji: '🛍️', bgClass: 'bg-sand' },
-  { id: 'lainnya', label: 'Lainnya', emoji: '✨', bgClass: 'bg-cream-soft' },
+  { id: 'kuliner', label: 'Kuliner', emoji: '🍜', bgClass: 'bg-butter', hex: '#FFE599' },
+  { id: 'date', label: 'Date/Nongkrong', emoji: '☕', bgClass: 'bg-pink', hex: '#FFB5C2' },
+  { id: 'nonton', label: 'Nonton', emoji: '🎬', bgClass: 'bg-sage', hex: '#B8D8BA' },
+  { id: 'kado', label: 'Kado/Barang', emoji: '🛍️', bgClass: 'bg-sand', hex: '#E8D5C4' },
+  { id: 'lainnya', label: 'Lainnya', emoji: '✨', bgClass: 'bg-cream-soft', hex: '#FAF6F0' },
 ];

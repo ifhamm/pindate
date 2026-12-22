@@ -3,6 +3,7 @@ import {
   ArrowSquareOut,
   CalendarBlank,
   InstagramLogo,
+  MapPin,
   Star,
   TiktokLogo,
 } from '@phosphor-icons/react';
@@ -115,12 +116,18 @@ export function ItemCard({ item, onSelect }: ItemCardProps) {
             {item.title}
           </h3>
 
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-espresso/65">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-espresso/65">
             <span>
               {category.emoji} {category.label}
             </span>
             {item.author_name ? (
               <span className="truncate">· @{item.author_name.replace(/^@/, '')}</span>
+            ) : null}
+            {item.place_name ? (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-butter/50 px-1.5 py-0.5 text-[10px] text-espresso truncate max-w-[140px]">
+                <MapPin size={10} weight="duotone" className="shrink-0" />
+                {item.place_name}
+              </span>
             ) : null}
           </div>
         </div>

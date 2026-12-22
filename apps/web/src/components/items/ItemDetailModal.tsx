@@ -20,10 +20,13 @@ import {
   StickerButton,
   StickerInput,
 } from '../ui/StickerPrimitives.tsx';
+import { LocationPicker, type LocationValue } from '../maps/LocationPicker.tsx';
+import type { Coordinates } from '../../lib/geo.ts';
 
 interface ItemDetailModalProps {
   item: WishlistItem | null;
   initialStatusOverride?: ItemStatus | null;
+  userCoords?: Coordinates | null;
   onClose: () => void;
   onUpdated: (item: WishlistItem) => void;
   onDeleted: (itemId: string) => void;
@@ -32,6 +35,7 @@ interface ItemDetailModalProps {
 export function ItemDetailModal({
   item,
   initialStatusOverride,
+  userCoords,
   onClose,
   onUpdated,
   onDeleted,
@@ -43,6 +47,13 @@ export function ItemDetailModal({
   const [notes, setNotes] = useState('');
   const [rating, setRating] = useState<number | null>(null);
   const [review, setReview] = useState('');
+  const [location, setLocation] = useState<LocationValue>({
+    place_name: null,
+    address: null,
+    latitude: null,
+    longitude: null,
+    google_maps_url: null,
+  });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -57,6 +68,13 @@ export function ItemDetailModal({
     setNotes(item.notes ?? '');
     setRating(item.rating);
     setReview(item.review ?? '');
+    setLocation({
+      place_name: item.place_name,
+      address: item.address,
+      latitude: item.latitude,
+      longitude: item.longitude,
+      google_maps_url: item.google_maps_url,
+    });
     setConfirmDelete(false);
     setError(null);
   }, [initialStatusOverride, item]);
@@ -88,6 +106,11 @@ export function ItemDetailModal({
           notes: status === 'planned' || notes.trim() ? notes.trim() || null : null,
           rating: status === 'done' ? rating : null,
           review: status === 'done' && review.trim() ? review.trim() : null,
+          place_name: location.place_name,
+          address: location.address,
+          latitude: location.latitude,
+          longitude: location.longitude,
+          google_maps_url: location.google_maps_url,
         })
         .eq('id', item.id)
         .select('*')
@@ -286,6 +309,13 @@ export function ItemDetailModal({
             </div>
           </div>
         ) : null}
+
+        <LocationPicker
+          value={location}
+          onChange={setLocation}
+          userCoords={userCoords}
+          emoji={(CATEGORIES.find((c) => c.id === category) ?? CATEGORIES[4]).emoji}
+        />
 
         <div className="flex items-center gap-2 pt-1">
           <StickerButton

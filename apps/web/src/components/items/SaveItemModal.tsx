@@ -24,12 +24,15 @@ import {
   StickerInput,
 } from '../ui/StickerPrimitives.tsx';
 import { ThumbnailPlaceholder } from './ItemCard.tsx';
+import { LocationPicker, type LocationValue } from '../maps/LocationPicker.tsx';
+import type { Coordinates } from '../../lib/geo.ts';
 
 interface SaveItemModalProps {
   open: boolean;
   spaceId: string;
   initialUrl: string;
   initialNotice?: string | null;
+  userCoords?: Coordinates | null;
   onClose: () => void;
   onSaved: (item: WishlistItem) => void;
 }
@@ -39,6 +42,7 @@ export function SaveItemModal({
   spaceId,
   initialUrl,
   initialNotice,
+  userCoords,
   onClose,
   onSaved,
 }: SaveItemModalProps) {
@@ -54,6 +58,13 @@ export function SaveItemModal({
   const [status, setStatus] = useState<ItemStatus>('wishlist');
   const [plannedDate, setPlannedDate] = useState('');
   const [notes, setNotes] = useState('');
+  const [location, setLocation] = useState<LocationValue>({
+    place_name: null,
+    address: null,
+    latitude: null,
+    longitude: null,
+    google_maps_url: null,
+  });
 
   const [resolving, setResolving] = useState(false);
   const [usedFallback, setUsedFallback] = useState(false);
@@ -105,6 +116,13 @@ export function SaveItemModal({
     setStatus('wishlist');
     setPlannedDate('');
     setNotes('');
+    setLocation({
+      place_name: null,
+      address: null,
+      latitude: null,
+      longitude: null,
+      google_maps_url: null,
+    });
     setUsedFallback(false);
 
     if (initialUrl) {
@@ -155,6 +173,11 @@ export function SaveItemModal({
           status,
           planned_date: status === 'planned' && plannedDate ? plannedDate : null,
           notes: status === 'planned' && notes.trim() ? notes.trim() : null,
+          place_name: location.place_name,
+          address: location.address,
+          latitude: location.latitude,
+          longitude: location.longitude,
+          google_maps_url: location.google_maps_url,
         })
         .select('*')
         .single();
@@ -354,6 +377,13 @@ export function SaveItemModal({
             </div>
           </div>
         ) : null}
+
+        <LocationPicker
+          value={location}
+          onChange={setLocation}
+          userCoords={userCoords}
+          emoji={(CATEGORIES.find((c) => c.id === category) ?? CATEGORIES[4]).emoji}
+        />
 
         <StickerButton
           type="submit"

@@ -113,11 +113,10 @@ export function AuthScreen() {
                   setError(null);
                   setNotice(null);
                 }}
-                className={`rounded-xl py-2 font-display text-sm font-semibold cursor-pointer transition ${
-                  mode === 'login'
+                className={`rounded-xl py-2 font-display text-sm font-semibold cursor-pointer transition ${mode === 'login'
                     ? 'bg-pink border-2 border-espresso text-espresso'
                     : 'text-espresso/65 border-2 border-transparent'
-                }`}
+                  }`}
               >
                 Masuk
               </button>
@@ -128,11 +127,10 @@ export function AuthScreen() {
                   setError(null);
                   setNotice(null);
                 }}
-                className={`rounded-xl py-2 font-display text-sm font-semibold cursor-pointer transition ${
-                  mode === 'signup'
+                className={`rounded-xl py-2 font-display text-sm font-semibold cursor-pointer transition ${mode === 'signup'
                     ? 'bg-sage border-2 border-espresso text-espresso'
                     : 'text-espresso/65 border-2 border-transparent'
-                }`}
+                  }`}
               >
                 Daftar
               </button>
@@ -159,7 +157,7 @@ export function AuthScreen() {
                   </label>
                   <StickerInput
                     type="text"
-                    placeholder="Contoh: Dita"
+                    placeholder="Contoh: Lily"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     autoComplete="name"

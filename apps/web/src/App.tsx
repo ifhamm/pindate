@@ -1,17 +1,30 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { AuthScreen } from './components/auth/AuthScreen.tsx';
+import { GachaView } from './components/gacha/GachaView.tsx';
 import { ItemDetailModal } from './components/items/ItemDetailModal.tsx';
 import { SaveItemModal } from './components/items/SaveItemModal.tsx';
 import { WishlistView } from './components/items/WishlistView.tsx';
 import { AppShell, type AppTab } from './components/layout/AppShell.tsx';
 import { ProfileView } from './components/profile/ProfileView.tsx';
 import { EmptySpaceOnboarding } from './components/space/EmptySpaceOnboarding.tsx';
+import {
+  BottomSheet,
+  StickerButton,
+  StickerInput,
+} from './components/ui/StickerPrimitives.tsx';
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx';
 import { SpaceProvider, useSpaces } from './contexts/SpaceContext.tsx';
+import { useGeolocation } from './hooks/useGeolocation.ts';
+import { useSpaceItineraries } from './hooks/useSpaceItineraries.ts';
 import { useSpaceItems } from './hooks/useSpaceItems.ts';
 import { extractSupportedLink } from './lib/link-parser.ts';
 import { consumePendingSharedUrl } from './lib/share-target.ts';
 import type { ItemStatus, WishlistItem } from './types.ts';
+
+const LazyMapsView = lazy(() => import('./components/maps/MapsView.tsx'));
+const LazyItineraryView = lazy(
+  () => import('./components/itinerary/ItineraryView.tsx')
+);
 
 function LoadingScreen({ label }: { label: string }) {
   return (
@@ -24,7 +37,16 @@ function LoadingScreen({ label }: { label: string }) {
   );
 }
 
+function TabFallback() {
+  return (
+    <div className="h-56 rounded-3xl border-2 border-espresso/20 bg-cream flex items-center justify-center">
+      <div className="h-8 w-8 rounded-full border-4 border-espresso border-t-pink animate-spin" />
+    </div>
+  );
+}
+
 function AuthenticatedApp() {
+  const { user } = useAuth();
   const { activeSpace, loading: spacesLoading } = useSpaces();
   const {
     items,
@@ -34,6 +56,12 @@ function AuthenticatedApp() {
     removeLocalItem,
   } = useSpaceItems(activeSpace?.id ?? null);
 
+  const geo = useGeolocation();
+  const itinState = useSpaceItineraries(
+    activeSpace?.id ?? null,
+    user?.id ?? null
+  );
+
   const [activeTab, setActiveTab] = useState<AppTab>('wishlist');
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saveInitialUrl, setSaveInitialUrl] = useState('');
@@ -42,6 +70,10 @@ function AuthenticatedApp() {
   const [selectedItem, setSelectedItem] = useState<WishlistItem | null>(null);
   const [detailStatusOverride, setDetailStatusOverride] =
     useState<ItemStatus | null>(null);
+
+  const [quickItinItem, setQuickItinItem] = useState<WishlistItem | null>(null);
+  const [quickItinTitle, setQuickItinTitle] = useState('');
+  const [quickItinSaving, setQuickItinSaving] = useState(false);
 
   useEffect(() => {
     if (!activeSpace) return;
@@ -55,7 +87,6 @@ function AuthenticatedApp() {
   }, [activeSpace]);
 
   const handlePasteClick = useCallback(async () => {
-    setActiveTab('wishlist');
     setSaveNotice(null);
 
     if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
@@ -85,6 +116,50 @@ function AuthenticatedApp() {
     }
   }, []);
 
+  async function handleAssignItemToItinerary(itineraryId: string) {
+    if (!quickItinItem) return;
+    setQuickItinSaving(true);
+    try {
+      await itinState.addStop({
+        itinerary_id: itineraryId,
+        item_id: quickItinItem.id,
+        place_name: quickItinItem.place_name ?? quickItinItem.title,
+        latitude: quickItinItem.latitude,
+        longitude: quickItinItem.longitude,
+        google_maps_url: quickItinItem.google_maps_url,
+      });
+      setQuickItinItem(null);
+      setActiveTab('itinerary');
+    } finally {
+      setQuickItinSaving(false);
+    }
+  }
+
+  async function handleQuickCreateAndAssign() {
+    if (!quickItinItem || !quickItinTitle.trim()) return;
+    setQuickItinSaving(true);
+    try {
+      const created = await itinState.createItinerary({
+        title: quickItinTitle.trim(),
+      });
+      if (created.data) {
+        await itinState.addStop({
+          itinerary_id: created.data.id,
+          item_id: quickItinItem.id,
+          place_name: quickItinItem.place_name ?? quickItinItem.title,
+          latitude: quickItinItem.latitude,
+          longitude: quickItinItem.longitude,
+          google_maps_url: quickItinItem.google_maps_url,
+        });
+        setQuickItinTitle('');
+        setQuickItinItem(null);
+        setActiveTab('itinerary');
+      }
+    } finally {
+      setQuickItinSaving(false);
+    }
+  }
+
   if (spacesLoading) {
     return <LoadingScreen label="Memuat Space kamu..." />;
   }
@@ -101,6 +176,51 @@ function AuthenticatedApp() {
     >
       {activeTab === 'profile' ? (
         <ProfileView />
+      ) : activeTab === 'maps' ? (
+        <Suspense fallback={<TabFallback />}>
+          <LazyMapsView
+            items={items}
+            userCoords={geo.coords}
+            geoLoading={geo.loading}
+            geoError={geo.error}
+            onRequestLocation={geo.requestLocation}
+            onSelectItem={(item) => {
+              setDetailStatusOverride(null);
+              setSelectedItem(item);
+            }}
+            onAddToItinerary={(item) => setQuickItinItem(item)}
+          />
+        </Suspense>
+      ) : activeTab === 'itinerary' ? (
+        <Suspense fallback={<TabFallback />}>
+          <LazyItineraryView
+            itineraries={itinState.itineraries}
+            stops={itinState.stops}
+            items={items}
+            loading={itinState.loading}
+            error={itinState.error}
+            userCoords={geo.coords}
+            onCreateItinerary={itinState.createItinerary}
+            onDeleteItinerary={itinState.deleteItinerary}
+            onAddStop={itinState.addStop}
+            onToggleVisited={itinState.toggleVisited}
+            onMoveStop={itinState.moveStop}
+            onDeleteStop={itinState.deleteStop}
+          />
+        </Suspense>
+      ) : activeTab === 'gacha' ? (
+        <GachaView
+          items={items}
+          userCoords={geo.coords}
+          geoLoading={geo.loading}
+          geoError={geo.error}
+          onRequestLocation={geo.requestLocation}
+          onPlanItem={(item) => {
+            setDetailStatusOverride('planned');
+            setSelectedItem(item);
+          }}
+          onAddToItinerary={(item) => setQuickItinItem(item)}
+        />
       ) : (
         <WishlistView
           items={items}
@@ -123,6 +243,7 @@ function AuthenticatedApp() {
         spaceId={activeSpace.id}
         initialUrl={saveInitialUrl}
         initialNotice={saveNotice}
+        userCoords={geo.coords}
         onClose={() => setSaveModalOpen(false)}
         onSaved={(item) => upsertLocalItem(item)}
       />
@@ -130,6 +251,7 @@ function AuthenticatedApp() {
       <ItemDetailModal
         item={selectedItem}
         initialStatusOverride={detailStatusOverride}
+        userCoords={geo.coords}
         onClose={() => {
           setSelectedItem(null);
           setDetailStatusOverride(null);
@@ -137,6 +259,62 @@ function AuthenticatedApp() {
         onUpdated={(item) => upsertLocalItem(item)}
         onDeleted={(id) => removeLocalItem(id)}
       />
+
+      <BottomSheet
+        open={Boolean(quickItinItem)}
+        onClose={() => setQuickItinItem(null)}
+        title="Masukkan ke Itinerary"
+      >
+        <div className="space-y-3">
+          {quickItinItem ? (
+            <p className="text-xs font-bold text-espresso/75">
+              Item: <span className="text-espresso">{quickItinItem.title}</span>
+            </p>
+          ) : null}
+
+          {itinState.itineraries.length > 0 ? (
+            <div className="space-y-2">
+              {itinState.itineraries.map((itin) => (
+                <StickerButton
+                  key={itin.id}
+                  type="button"
+                  variant="cream"
+                  size="md"
+                  loading={quickItinSaving}
+                  onClick={() => void handleAssignItemToItinerary(itin.id)}
+                  className="w-full justify-start"
+                >
+                  {itin.title}
+                </StickerButton>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="pt-2 border-t-2 border-dashed border-sand space-y-2">
+            <p className="text-xs font-bold text-espresso/75">
+              Atau buat Itinerary baru:
+            </p>
+            <div className="flex gap-2">
+              <StickerInput
+                type="text"
+                placeholder="Nama Itinerary baru"
+                value={quickItinTitle}
+                onChange={(e) => setQuickItinTitle(e.target.value)}
+              />
+              <StickerButton
+                type="button"
+                variant="sage"
+                size="md"
+                loading={quickItinSaving}
+                onClick={() => void handleQuickCreateAndAssign()}
+                className="shrink-0"
+              >
+                Buat
+              </StickerButton>
+            </div>
+          </div>
+        </div>
+      </BottomSheet>
     </AppShell>
   );
 }
