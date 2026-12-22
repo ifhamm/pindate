@@ -50,3 +50,7 @@
   transform: translate(2px, 2px);
   box-shadow: 1px 1px 0px #3D312A;
 }
+
+.leaflet-tile-pane {
+  filter: sepia(0.12) saturate(0.92) brightness(1.03);
+}
