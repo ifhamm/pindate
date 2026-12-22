@@ -221,6 +221,13 @@ export function SaveItemModal({
               placeholder="Tempel link vt.tiktok.com atau instagram.com/reel/..."
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
+              onPaste={(e) => {
+                const pasted = e.clipboardData?.getData('text') ?? '';
+                if (extractSupportedLink(pasted)) {
+                  e.preventDefault();
+                  void runResolve(pasted);
+                }
+              }}
               autoFocus={!initialUrl}
               required
             />

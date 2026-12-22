@@ -51,8 +51,34 @@ export function detectAllowedPlatform(
   return null;
 }
 
+const BROWSER_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
 export function cleanCanonicalUrl(url: URL): string {
   const cleaned = new URL(url.toString());
+  const host = cleaned.hostname.toLowerCase().replace(/\.$/, '');
+
+  // Normalize mobile TikTok /v/<id>.html links into standard www.tiktok.com URLs
+  if (host === 'm.tiktok.com') {
+    const mobileVideoMatch = /^\/v\/(\d+)(?:\.html)?\/?$/i.exec(cleaned.pathname);
+    if (mobileVideoMatch?.[1]) {
+      return `https://www.tiktok.com/video/${mobileVideoMatch[1]}`;
+    }
+  }
+
+  // Standard TikTok video/photo URLs carry many non-essential share query params
+  // (u_code, sec_user_id, checksum, tt_from, etc.) that can break TikTok oEmbed.
+  if (
+    (host === 'tiktok.com' || host === 'www.tiktok.com' || host === 'm.tiktok.com') &&
+    /^\/(?:@[^/]+\/)?(?:video|photo)\/\d+\/?$/i.test(cleaned.pathname)
+  ) {
+    cleaned.hostname = 'www.tiktok.com';
+    cleaned.pathname = cleaned.pathname.replace(/\/+$/, '');
+    cleaned.search = '';
+    cleaned.hash = '';
+    return cleaned.toString();
+  }
+
   for (const key of Array.from(cleaned.searchParams.keys())) {
     if (key.toLowerCase().startsWith('utm_') || TRACKING_PARAMS.has(key.toLowerCase())) {
       cleaned.searchParams.delete(key);
@@ -93,7 +119,10 @@ export async function resolveCanonicalUrl(
         method: 'GET',
         redirect: 'manual',
         headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; PinDateBot/1.0)',
+          'User-Agent': BROWSER_USER_AGENT,
+          Accept:
+            'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
         },
         signal: AbortSignal.timeout(timeoutMs),
       });

@@ -267,6 +267,120 @@ describe('PinDate API', () => {
     });
   });
 
+  it('resolves TikTok photo slideshow link by falling back to /video/ oEmbed and strips share params', async () => {
+    const app = createApp({
+      fetchImpl: createMockFetch((url) => {
+        if (url === 'https://vt.tiktok.com/ZSphoto/') {
+          return new Response(null, {
+            status: 302,
+            headers: {
+              Location:
+                'https://www.tiktok.com/@dateideas/photo/777888999?u_code=abc&sec_user_id=xyz&checksum=123',
+            },
+          });
+        }
+        if (
+          url ===
+          `https://www.tiktok.com/oembed?url=${encodeURIComponent('https://www.tiktok.com/@dateideas/photo/777888999')}`
+        ) {
+          return new Response('invalid url', { status: 400 });
+        }
+        if (
+          url ===
+          `https://www.tiktok.com/oembed?url=${encodeURIComponent('https://www.tiktok.com/@dateideas/video/777888999')}`
+        ) {
+          return Response.json({
+            title: '5 Cafe Cozy di Kemang',
+            author_name: 'dateideas',
+            thumbnail_url: 'https://p16-sign.tiktokcdn.com/photo-cover.jpg',
+          });
+        }
+        return new Response('ok', { status: 200 });
+      }),
+    });
+
+    const res = await app.request(
+      '/api/resolve-link',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer valid-token',
+        },
+        body: JSON.stringify({ url: 'https://vt.tiktok.com/ZSphoto/' }),
+      },
+      TEST_ENV
+    );
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {
+      ok: true,
+      platform: 'tiktok',
+      original_url: 'https://vt.tiktok.com/ZSphoto/',
+      canonical_url: 'https://www.tiktok.com/@dateideas/photo/777888999',
+      title: '5 Cafe Cozy di Kemang',
+      author_name: 'dateideas',
+      thumbnail_url: 'https://p16-sign.tiktokcdn.com/photo-cover.jpg',
+      fallback: false,
+    });
+  });
+
+  it('extracts TikTok metadata from HTML rehydration JSON when oEmbed fails', async () => {
+    const rehydrationPayload = JSON.stringify({
+      __DEFAULT_SCOPE__: {
+        'webapp.video-detail': {
+          itemInfo: {
+            itemStruct: {
+              desc: 'Sate Taichan Senayan paling rame',
+              author: { uniqueId: 'jktfoodies', nickname: 'JKT Foodies' },
+              video: { cover: 'https://p16-sign.tiktokcdn.com/sate.jpg' },
+            },
+          },
+        },
+      },
+    });
+
+    const app = createApp({
+      fetchImpl: createMockFetch((url) => {
+        if (url.startsWith('https://www.tiktok.com/oembed?url=')) {
+          return new Response('blocked', { status: 403 });
+        }
+        if (url === 'https://www.tiktok.com/@jktfoodies/video/555666') {
+          return new Response(
+            `<html><head></head><body><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${rehydrationPayload}</script></body></html>`,
+            { status: 200, headers: { 'Content-Type': 'text/html' } }
+          );
+        }
+        return new Response('not found', { status: 404 });
+      }),
+    });
+
+    const res = await app.request(
+      '/api/resolve-link',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer valid-token',
+        },
+        body: JSON.stringify({
+          url: 'https://www.tiktok.com/@jktfoodies/video/555666',
+        }),
+      },
+      TEST_ENV
+    );
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {
+      ok: true,
+      platform: 'tiktok',
+      original_url: 'https://www.tiktok.com/@jktfoodies/video/555666',
+      canonical_url: 'https://www.tiktok.com/@jktfoodies/video/555666',
+      title: 'Sate Taichan Senayan paling rame',
+      author_name: 'jktfoodies',
+      thumbnail_url: 'https://p16-sign.tiktokcdn.com/sate.jpg',
+      fallback: false,
+    });
+  });
+
   it('resolves Instagram share link redirect and parses Open Graph metadata', async () => {
     const app = createApp({
       fetchImpl: createMockFetch((url) => {

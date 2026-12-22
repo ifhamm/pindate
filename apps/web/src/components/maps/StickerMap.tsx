@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Coordinates } from '../../lib/geo.ts';
@@ -11,6 +11,7 @@ export interface StickerMapMarker {
   number?: number;
   bgHex?: string;
   selected?: boolean;
+  draggable?: boolean;
   label?: string;
 }
 
@@ -20,12 +21,17 @@ interface StickerMapProps {
   routePoints?: Coordinates[];
   onSelectMarker?: (id: string) => void;
   onMapClick?: (coords: Coordinates) => void;
+  onMarkerDragEnd?: (id: string, coords: Coordinates) => void;
   focusCoords?: Coordinates | null;
   heightClass?: string;
   className?: string;
 }
 
 const DEFAULT_CENTER: [number, number] = [-6.2088, 106.8456]; // Jakarta
+
+const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const FALLBACK_TILE_URL =
+  'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
 
 function createStickerIcon(marker: StickerMapMarker): L.DivIcon {
   const bg = marker.bgHex ?? '#FFE599';
@@ -63,6 +69,7 @@ export function StickerMap({
   routePoints,
   onSelectMarker,
   onMapClick,
+  onMarkerDragEnd,
   focusCoords,
   heightClass = 'h-[52dvh] min-h-[320px]',
   className = '',
@@ -73,28 +80,74 @@ export function StickerMap({
   const routeLayerRef = useRef<L.LayerGroup | null>(null);
   const userLayerRef = useRef<L.LayerGroup | null>(null);
   const hasFittedRef = useRef(false);
+  const [tilesLoading, setTilesLoading] = useState(true);
 
   const onSelectMarkerRef = useRef(onSelectMarker);
   const onMapClickRef = useRef(onMapClick);
+  const onMarkerDragEndRef = useRef(onMarkerDragEnd);
   onSelectMarkerRef.current = onSelectMarker;
   onMapClickRef.current = onMapClick;
+  onMarkerDragEndRef.current = onMarkerDragEnd;
+
+  const focusLat = focusCoords?.latitude ?? null;
+  const focusLng = focusCoords?.longitude ?? null;
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    const container = containerRef.current;
+    if (!container || mapRef.current) return;
 
-    const map = L.map(containerRef.current, {
-      center: DEFAULT_CENTER,
-      zoom: 12,
+    const initialCenter: [number, number] =
+      focusLat !== null && focusLng !== null
+        ? [focusLat, focusLng]
+        : DEFAULT_CENTER;
+
+    const map = L.map(container, {
+      center: initialCenter,
+      zoom: focusLat !== null && focusLng !== null ? 15 : 12,
       zoomControl: false,
       attributionControl: true,
+      tapHold: false,
     });
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    let tileErrors = 0;
+    let anyTileLoaded = false;
+    let switchedToFallback = false;
+
+    const primaryLayer = L.tileLayer(OSM_TILE_URL, {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
-    }).addTo(map);
+      keepBuffer: 4,
+    });
+
+    primaryLayer.on('tileload', () => {
+      anyTileLoaded = true;
+      setTilesLoading(false);
+    });
+
+    primaryLayer.on('load', () => {
+      setTilesLoading(false);
+    });
+
+    primaryLayer.on('tileerror', () => {
+      tileErrors += 1;
+      if (!anyTileLoaded && !switchedToFallback && tileErrors >= 3) {
+        switchedToFallback = true;
+        map.removeLayer(primaryLayer);
+        const fallbackLayer = L.tileLayer(FALLBACK_TILE_URL, {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 19,
+          keepBuffer: 4,
+        });
+        fallbackLayer.on('tileload', () => setTilesLoading(false));
+        fallbackLayer.on('load', () => setTilesLoading(false));
+        fallbackLayer.addTo(map);
+      }
+    });
+
+    primaryLayer.addTo(map);
 
     const routeLayer = L.layerGroup().addTo(map);
     const markersLayer = L.layerGroup().addTo(map);
@@ -114,11 +167,31 @@ export function StickerMap({
     markersLayerRef.current = markersLayer;
     userLayerRef.current = userLayer;
 
-    window.setTimeout(() => {
-      map.invalidateSize();
-    }, 150);
+    const invalidate = () => {
+      if (mapRef.current) {
+        mapRef.current.invalidateSize({ animate: false });
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(invalidate);
+    const timer1 = window.setTimeout(invalidate, 150);
+    const timer2 = window.setTimeout(invalidate, 450);
+    const loadingFailSafe = window.setTimeout(() => setTilesLoading(false), 3500);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        invalidate();
+      });
+      resizeObserver.observe(container);
+    }
 
     return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer1);
+      window.clearTimeout(timer2);
+      window.clearTimeout(loadingFailSafe);
+      resizeObserver?.disconnect();
       map.remove();
       mapRef.current = null;
       routeLayerRef.current = null;
@@ -143,6 +216,7 @@ export function StickerMap({
       const leafMarker = L.marker(point, {
         icon: createStickerIcon(marker),
         zIndexOffset: marker.selected ? 500 : 0,
+        draggable: Boolean(marker.draggable),
       });
 
       if (marker.label) {
@@ -155,6 +229,16 @@ export function StickerMap({
       if (onSelectMarkerRef.current) {
         leafMarker.on('click', () => {
           onSelectMarkerRef.current?.(marker.id);
+        });
+      }
+
+      if (marker.draggable) {
+        leafMarker.on('dragend', () => {
+          const pos = leafMarker.getLatLng();
+          onMarkerDragEndRef.current?.(marker.id, {
+            latitude: Number(pos.lat.toFixed(6)),
+            longitude: Number(pos.lng.toFixed(6)),
+          });
         });
       }
 
@@ -208,17 +292,28 @@ export function StickerMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !focusCoords) return;
-    map.setView([focusCoords.latitude, focusCoords.longitude], Math.max(map.getZoom(), 14), {
+    if (!map || focusLat === null || focusLng === null) return;
+    map.setView([focusLat, focusLng], Math.max(map.getZoom(), 14), {
       animate: true,
     });
-  }, [focusCoords]);
+  }, [focusLat, focusLng]);
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-3xl border-2 border-espresso bg-cream shadow-sticker ${heightClass} ${className}`}
+      className={`relative isolate w-full overflow-hidden rounded-3xl border-2 border-espresso bg-cream-soft shadow-sticker ${heightClass} ${className}`}
     >
-      <div ref={containerRef} className="h-full w-full z-0" />
+      <div
+        ref={containerRef}
+        className={`h-full w-full z-0 touch-none ${onMapClick ? 'cursor-crosshair' : ''}`}
+      />
+      {tilesLoading ? (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-cream-soft/75 backdrop-blur-[1px]">
+          <div className="inline-flex items-center gap-2 rounded-full border-2 border-espresso bg-cream px-3 py-1.5 font-display text-xs font-semibold text-espresso shadow-sticker">
+            <span className="h-3.5 w-3.5 rounded-full border-2 border-espresso border-t-pink animate-spin" />
+            Memuat peta...
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

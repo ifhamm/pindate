@@ -189,6 +189,7 @@ function AuthenticatedApp() {
               setSelectedItem(item);
             }}
             onAddToItinerary={(item) => setQuickItinItem(item)}
+            onItemUpdated={(item) => upsertLocalItem(item)}
           />
         </Suspense>
       ) : activeTab === 'itinerary' ? (

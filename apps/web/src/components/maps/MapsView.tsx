@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import {
+  Check,
   Crosshair,
   MapPin,
   NavigationArrow,
   Path,
   WarningCircle,
+  X,
 } from '@phosphor-icons/react';
 import {
   buildGoogleMapsPlaceUrl,
@@ -12,6 +14,7 @@ import {
   haversineDistanceKm,
   type Coordinates,
 } from '../../lib/geo.ts';
+import { supabase } from '../../lib/supabase.ts';
 import {
   CATEGORIES,
   type ItemCategory,
@@ -22,7 +25,7 @@ import {
   StickerButton,
   StickerCard,
 } from '../ui/StickerPrimitives.tsx';
-import { StickerMap } from './StickerMap.tsx';
+import { StickerMap, type StickerMapMarker } from './StickerMap.tsx';
 
 interface MapsViewProps {
   items: WishlistItem[];
@@ -32,6 +35,7 @@ interface MapsViewProps {
   onRequestLocation: () => Promise<Coordinates | null>;
   onSelectItem: (item: WishlistItem) => void;
   onAddToItinerary: (item: WishlistItem) => void;
+  onItemUpdated: (item: WishlistItem) => void;
 }
 
 export function MapsView({
@@ -42,10 +46,17 @@ export function MapsView({
   onRequestLocation,
   onSelectItem,
   onAddToItinerary,
+  onItemUpdated,
 }: MapsViewProps) {
   const [categoryFilter, setCategoryFilter] = useState<'all' | ItemCategory>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusCoords, setFocusCoords] = useState<Coordinates | null>(null);
+
+  // Mode pasang pin langsung di peta utama untuk item yang belum punya koordinat
+  const [pinningItem, setPinningItem] = useState<WishlistItem | null>(null);
+  const [draftPinCoords, setDraftPinCoords] = useState<Coordinates | null>(null);
+  const [savingPin, setSavingPin] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
 
   const mappedItems = useMemo(
     () =>
@@ -68,27 +79,93 @@ export function MapsView({
     [mappedItems, selectedId]
   );
 
-  const markers = useMemo(
-    () =>
-      mappedItems.map((item) => {
-        const cat = CATEGORIES.find((c) => c.id === item.category) ?? CATEGORIES[4];
-        return {
-          id: item.id,
-          latitude: item.latitude as number,
-          longitude: item.longitude as number,
-          emoji: cat.emoji,
-          bgHex: cat.hex,
-          selected: selectedItem?.id === item.id,
-          label: item.place_name ?? item.title,
-        };
-      }),
-    [mappedItems, selectedItem?.id]
-  );
+  const markers = useMemo<StickerMapMarker[]>(() => {
+    const base: StickerMapMarker[] = mappedItems.map((item) => {
+      const cat = CATEGORIES.find((c) => c.id === item.category) ?? CATEGORIES[4];
+      return {
+        id: item.id,
+        latitude: item.latitude as number,
+        longitude: item.longitude as number,
+        emoji: cat.emoji,
+        bgHex: cat.hex,
+        selected: !pinningItem && selectedItem?.id === item.id,
+        label: item.place_name ?? item.title,
+      };
+    });
+
+    if (pinningItem && draftPinCoords) {
+      const cat =
+        CATEGORIES.find((c) => c.id === pinningItem.category) ?? CATEGORIES[4];
+      base.push({
+        id: '__draft_pin__',
+        latitude: draftPinCoords.latitude,
+        longitude: draftPinCoords.longitude,
+        emoji: cat.emoji,
+        bgHex: '#FFB5C2',
+        selected: true,
+        draggable: true,
+        label: `${pinningItem.title} (geser untuk ubah)`,
+      });
+    }
+
+    return base;
+  }, [draftPinCoords, mappedItems, pinningItem, selectedItem?.id]);
 
   async function handleLocateMe() {
     const next = await onRequestLocation();
     if (next) {
       setFocusCoords(next);
+    }
+  }
+
+  function startPinning(item: WishlistItem) {
+    setPinningItem(item);
+    setDraftPinCoords(null);
+    setPinError(null);
+    if (userCoords) {
+      setFocusCoords(userCoords);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cancelPinning() {
+    setPinningItem(null);
+    setDraftPinCoords(null);
+    setPinError(null);
+  }
+
+  async function handleSaveDirectPin() {
+    if (!supabase || !pinningItem || !draftPinCoords) return;
+    setSavingPin(true);
+    setPinError(null);
+    try {
+      const { data, error } = await supabase
+        .from('items')
+        .update({
+          latitude: draftPinCoords.latitude,
+          longitude: draftPinCoords.longitude,
+          place_name: pinningItem.place_name ?? pinningItem.title,
+        })
+        .eq('id', pinningItem.id)
+        .select('*')
+        .single();
+
+      if (error || !data) {
+        setPinError(error?.message ?? 'Gagal menyimpan titik lokasi.');
+        return;
+      }
+
+      const updated = data as WishlistItem;
+      onItemUpdated(updated);
+      setSelectedId(updated.id);
+      setFocusCoords({
+        latitude: draftPinCoords.latitude,
+        longitude: draftPinCoords.longitude,
+      });
+      setPinningItem(null);
+      setDraftPinCoords(null);
+    } finally {
+      setSavingPin(false);
     }
   }
 
@@ -132,12 +209,81 @@ export function MapsView({
         </div>
       </div>
 
+      {pinningItem ? (
+        <StickerCard tone="butter" className="p-3.5 space-y-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="font-display text-xs font-bold text-espresso">
+                📍 Mode Pasang Titik di Peta
+              </p>
+              <p className="text-xs font-semibold text-espresso/80 truncate">
+                Ketuk area peta untuk menaruh pin: <span className="font-bold text-espresso">{pinningItem.title}</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={cancelPinning}
+              aria-label="Batal pasang titik"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-espresso bg-cream text-espresso cursor-pointer"
+            >
+              <X size={14} weight="bold" />
+            </button>
+          </div>
+
+          {pinError ? (
+            <p className="text-[11px] font-bold text-espresso bg-pink/50 rounded-xl px-2.5 py-1.5 border border-espresso/40">
+              {pinError}
+            </p>
+          ) : null}
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-espresso/75">
+              {draftPinCoords
+                ? `${draftPinCoords.latitude.toFixed(5)}, ${draftPinCoords.longitude.toFixed(5)}`
+                : 'Belum ada titik diketuk'}
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <StickerButton
+                type="button"
+                variant="cream"
+                size="sm"
+                onClick={cancelPinning}
+              >
+                Batal
+              </StickerButton>
+              <StickerButton
+                type="button"
+                variant="sage"
+                size="sm"
+                loading={savingPin}
+                disabled={!draftPinCoords}
+                onClick={() => void handleSaveDirectPin()}
+              >
+                <Check size={14} weight="bold" />
+                Simpan Titik
+              </StickerButton>
+            </div>
+          </div>
+        </StickerCard>
+      ) : null}
+
       <div className="relative">
         <StickerMap
           markers={markers}
           userLocation={userCoords}
           focusCoords={focusCoords}
+          onMapClick={pinningItem ? (coords) => setDraftPinCoords(coords) : undefined}
+          onMarkerDragEnd={
+            pinningItem
+              ? (id, coords) => {
+                  if (id === '__draft_pin__') {
+                    setDraftPinCoords(coords);
+                  }
+                }
+              : undefined
+          }
           onSelectMarker={(id) => {
+            if (id === '__draft_pin__' || pinningItem) return;
             setSelectedId(id);
             const found = mappedItems.find((i) => i.id === id);
             if (found && found.latitude !== null && found.longitude !== null) {
@@ -146,7 +292,7 @@ export function MapsView({
           }}
         />
 
-        <div className="pointer-events-none absolute top-3 left-3 right-3 z-[400] flex items-center justify-between gap-2">
+        <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
           <StickerBadge tone="cream" className="pointer-events-auto shadow-sticker">
             <MapPin size={13} weight="duotone" />
             {mappedItems.length} titik lokasi
@@ -173,7 +319,7 @@ export function MapsView({
         </StickerCard>
       ) : null}
 
-      {selectedItem ? (
+      {selectedItem && !pinningItem ? (
         <StickerCard className="p-4 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 space-y-1">
@@ -236,17 +382,17 @@ export function MapsView({
             </a>
           </div>
         </StickerCard>
-      ) : (
+      ) : !pinningItem ? (
         <StickerCard className="p-5 text-center space-y-1.5">
           <p className="text-2xl" aria-hidden="true">🗺️</p>
           <p className="font-display text-base font-bold text-espresso">
             Belum ada pin di peta
           </p>
           <p className="text-xs font-semibold text-espresso/75">
-            Ketuk salah satu item wishlist di bawah untuk menyematkan lokasinya.
+            Ketuk tombol <span className="font-bold text-espresso">+ Pin di Peta</span> pada item di bawah untuk langsung menaruh titiknya.
           </p>
         </StickerCard>
-      )}
+      ) : null}
 
       {unmappedItems.length > 0 ? (
         <div className="space-y-2">
@@ -254,21 +400,40 @@ export function MapsView({
             Belum ada koordinat ({unmappedItems.length})
           </h3>
           <div className="space-y-2">
-            {unmappedItems.slice(0, 5).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectItem(item)}
-                className="w-full text-left rounded-2xl border-2 border-dashed border-sand bg-cream px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer"
-              >
-                <span className="truncate font-display text-xs font-semibold text-espresso">
-                  {(CATEGORIES.find((c) => c.id === item.category) ?? CATEGORIES[4]).emoji} {item.title}
-                </span>
-                <span className="shrink-0 rounded-full border border-espresso/40 bg-butter/60 px-2 py-0.5 text-[10px] font-bold text-espresso">
-                  + Lokasi
-                </span>
-              </button>
-            ))}
+            {unmappedItems.slice(0, 10).map((item) => {
+              const isPinningThis = pinningItem?.id === item.id;
+              return (
+                <div
+                  key={item.id}
+                  className={`rounded-2xl border-2 px-3 py-2 flex items-center justify-between gap-2 ${
+                    isPinningThis
+                      ? 'border-espresso bg-butter/50 shadow-sticker-dark'
+                      : 'border-dashed border-sand bg-cream'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSelectItem(item)}
+                    className="min-w-0 flex-1 text-left truncate font-display text-xs font-semibold text-espresso cursor-pointer"
+                  >
+                    {(CATEGORIES.find((c) => c.id === item.category) ?? CATEGORIES[4]).emoji}{' '}
+                    {item.title}
+                  </button>
+                  <StickerButton
+                    type="button"
+                    variant={isPinningThis ? 'cream' : 'butter'}
+                    size="sm"
+                    onClick={() =>
+                      isPinningThis ? cancelPinning() : startPinning(item)
+                    }
+                    className="shrink-0"
+                  >
+                    <MapPin size={12} weight="duotone" />
+                    {isPinningThis ? 'Batal' : '+ Pin di Peta'}
+                  </StickerButton>
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : null}

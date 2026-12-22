@@ -69,7 +69,12 @@ export function createApp(options: { fetchImpl?: typeof fetch } = {}) {
 
     const metadata =
       resolved.platform === 'tiktok'
-        ? await fetchTikTokMetadata(resolved.canonicalUrl, fetchImpl)
+        ? await fetchTikTokMetadata(
+            resolved.canonicalUrl,
+            fetchImpl,
+            5000,
+            resolved.originalUrl
+          )
         : await fetchInstagramMetadata(resolved.canonicalUrl, fetchImpl);
 
     const payload: ResolveLinkResponse = {
