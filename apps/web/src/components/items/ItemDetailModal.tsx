@@ -125,7 +125,9 @@ export function ItemDetailModal({
       }
       setAiNotice(
         ai.fallback
-          ? 'AI belum menemukan info tambahan dari teks item ini.'
+          ? ai.error
+            ? `AI gagal: ${ai.error}`
+            : 'AI belum menemukan info tambahan dari teks item ini.'
           : ai.place
             ? `✨ AI melengkapi deskripsi & pin lokasi (${ai.place.place_name})!`
             : '✨ AI merapikan judul & deskripsi!'

@@ -8,6 +8,7 @@ export interface EnrichItemResult {
   description: string | null;
   category: ItemCategory | null;
   place: PlaceCandidate | null;
+  error?: string | null;
 }
 
 export interface ResolveLinkResult {
@@ -211,6 +212,7 @@ export async function enrichItemWithAI(
       description: typeof data.description === 'string' ? data.description : null,
       category: data.category ?? null,
       place: data.place ?? null,
+      error: typeof data.error === 'string' ? data.error : null,
     };
   } catch {
     return fallback;

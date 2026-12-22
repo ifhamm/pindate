@@ -814,6 +814,7 @@ describe('PinDate API', () => {
         latitude: -6.2444,
         longitude: 106.7982,
       },
+      error: null,
     });
   });
 });

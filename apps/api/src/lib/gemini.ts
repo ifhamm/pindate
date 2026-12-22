@@ -17,6 +17,7 @@ export interface EnrichItemResult {
   description: string | null;
   category: EnrichedCategory | null;
   place: PlaceSearchResult | null;
+  error?: string | null;
 }
 
 const VALID_CATEGORIES = new Set<EnrichedCategory>([
@@ -27,15 +28,27 @@ const VALID_CATEGORIES = new Set<EnrichedCategory>([
   'lainnya',
 ]);
 
-const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const GEMINI_MODELS = [
+  { name: 'gemini-2.5-flash', disableThinking: true },
+  { name: 'gemini-2.5-flash-lite', disableThinking: true },
+  { name: 'gemini-2.0-flash', disableThinking: false },
+] as const;
+
+interface GeminiPart {
+  text?: unknown;
+  thought?: unknown;
+}
 
 interface GeminiCandidateResponse {
   candidates?: Array<{
     content?: {
-      parts?: Array<{ text?: unknown }>;
+      parts?: GeminiPart[];
     };
   }>;
+  error?: {
+    message?: unknown;
+    status?: unknown;
+  };
 }
 
 function parseJsonObject(raw: string): Record<string, unknown> | null {
@@ -44,46 +57,112 @@ function parseJsonObject(raw: string): Record<string, unknown> | null {
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/i, '')
     .trim();
-  try {
-    const parsed = JSON.parse(cleaned) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
+
+  const tryParse = (candidate: string): Record<string, unknown> | null => {
+    try {
+      const parsed = JSON.parse(candidate) as unknown;
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const direct = tryParse(cleaned);
+  if (direct) return direct;
+
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start !== -1 && end > start) {
+    return tryParse(cleaned.slice(start, end + 1));
   }
+
+  return null;
 }
 
 async function callGeminiJson(
   prompt: string,
   apiKey: string,
   fetchImpl: typeof fetch,
-  timeoutMs = 8000
-): Promise<Record<string, unknown> | null> {
-  try {
-    const res = await fetchImpl(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-        },
-      }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+  timeoutMs = 14000
+): Promise<{ data: Record<string, unknown> | null; error: string | null }> {
+  let lastError: string | null = null;
 
-    if (!res.ok) return null;
+  for (const model of GEMINI_MODELS) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model.name}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const generationConfig: Record<string, unknown> = {
+      temperature: 0.2,
+      responseMimeType: 'application/json',
+    };
+    if (model.disableThinking) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
 
-    const data = (await res.json()) as GeminiCandidateResponse;
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (typeof text !== 'string' || !text.trim()) return null;
+    try {
+      const res = await fetchImpl(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig,
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
 
-    return parseJsonObject(text);
-  } catch {
-    return null;
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const errJson = (await res.json()) as GeminiCandidateResponse;
+          if (typeof errJson?.error?.message === 'string') {
+            detail = errJson.error.message;
+          }
+        } catch {
+          // Abaikan bila body error bukan JSON.
+        }
+        lastError = `Gemini (${model.name}) HTTP ${res.status}${detail ? `: ${detail.slice(0, 120)}` : ''}`;
+
+        // Jika 401/403 (API key invalid), tidak perlu coba model lain.
+        if (res.status === 401 || res.status === 403) {
+          return { data: null, error: lastError };
+        }
+        continue;
+      }
+
+      const data = (await res.json()) as GeminiCandidateResponse;
+      const parts = data.candidates?.[0]?.content?.parts ?? [];
+      const nonThoughtText = parts
+        .filter((p) => !p.thought && typeof p.text === 'string')
+        .map((p) => String(p.text))
+        .join('\n')
+        .trim();
+
+      const fallbackText =
+        nonThoughtText ||
+        parts
+          .filter((p) => typeof p.text === 'string')
+          .map((p) => String(p.text))
+          .join('\n')
+          .trim();
+
+      if (!fallbackText) {
+        lastError = `Gemini (${model.name}) mengembalikan respons kosong.`;
+        continue;
+      }
+
+      const parsed = parseJsonObject(fallbackText);
+      if (parsed) {
+        return { data: parsed, error: null };
+      }
+
+      lastError = `Gemini (${model.name}) mengembalikan format non-JSON.`;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Network/timeout error';
+      lastError = `Gemini (${model.name}) gagal dihubungi: ${msg.slice(0, 100)}`;
+    }
   }
+
+  return { data: null, error: lastError };
 }
 
 export async function enrichItemWithGemini(
@@ -101,6 +180,7 @@ export async function enrichItemWithGemini(
       description: null,
       category: null,
       place: null,
+      error: null,
     };
   }
 
@@ -123,6 +203,7 @@ export async function enrichItemWithGemini(
       description: null,
       category: null,
       place: null,
+      error: 'Judul atau catatan masih kosong.',
     };
   }
 
@@ -137,7 +218,11 @@ Dari informasi konten TikTok/Instagram berikut, hasilkan JSON ketat dengan field
 Data konten:
 ${contextLines}`;
 
-  const parsed = await callGeminiJson(prompt, trimmedKey, fetchImpl);
+  const { data: parsed, error: geminiError } = await callGeminiJson(
+    prompt,
+    trimmedKey,
+    fetchImpl
+  );
   if (!parsed) {
     return {
       ok: true,
@@ -147,6 +232,7 @@ ${contextLines}`;
       description: null,
       category: null,
       place: null,
+      error: geminiError,
     };
   }
 
@@ -200,6 +286,7 @@ ${contextLines}`;
     description,
     category,
     place,
+    error: null,
   };
 }
 
@@ -215,7 +302,7 @@ export async function expandIndonesianPlaceWithGemini(
 Jika tempat tersebut ada di Indonesia, kembalikan JSON {"indonesian_query": "Nama Tempat, Kecamatan/Area, Kota, Indonesia"}.
 Jika bukan tempat di Indonesia atau tidak diketahui, kembalikan {"indonesian_query": null}.`;
 
-  const parsed = await callGeminiJson(prompt, trimmedKey, fetchImpl, 5000);
+  const { data: parsed } = await callGeminiJson(prompt, trimmedKey, fetchImpl, 7000);
   if (typeof parsed?.indonesian_query === 'string' && parsed.indonesian_query.trim()) {
     return parsed.indonesian_query.trim();
   }

@@ -119,7 +119,11 @@ export function SaveItemModal({
               : '✨ AI merapikan judul, deskripsi & kategori!'
           );
         } else if (!silent) {
-          setAiNotice('AI belum bisa membaca detail tambahan dari teks ini.');
+          setAiNotice(
+            ai.error
+              ? `AI gagal: ${ai.error}`
+              : 'AI belum bisa membaca detail tambahan dari teks ini.'
+          );
         }
       } finally {
         setEnriching(false);
