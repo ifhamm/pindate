@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #FFFDF7;
+  --color-cream-soft: #FAF6F0;
+  --color-espresso: #3D312A;
+  --color-pink: #FFB5C2;
+  --color-sage: #B8D8BA;
+  --color-butter: #FFE599;
+  --color-sand: #E8D5C4;
+
+  --font-display: "Fredoka", sans-serif;
+  --font-body: "Nunito", sans-serif;
+
+  --shadow-sticker: 3px 3px 0px #E8D5C4;
+  --shadow-sticker-dark: 3px 3px 0px #3D312A;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-cream-soft);
+    color: var(--color-espresso);
+    font-family: var(--font-body);
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.safe-top {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.sticker-press {
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.sticker-press:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #3D312A;
+}
