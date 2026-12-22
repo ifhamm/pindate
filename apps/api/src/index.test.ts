@@ -485,20 +485,48 @@ describe('PinDate API', () => {
     assert.equal(res.status, 400);
   });
 
-  it('returns normalized Nominatim place search results', async () => {
+  it('returns merged Indonesian place search results from ArcGIS/Photon and deduplicates nearby matches', async () => {
     const app = createApp({
       fetchImpl: createMockFetch((url) => {
-        if (url.startsWith('https://nominatim.openstreetmap.org/search?')) {
-          return Response.json([
-            {
-              name: 'M Bloc Space',
-              display_name: 'M Bloc Space, Jl. Panglima Polim, Jakarta Selatan',
-              lat: '-6.2444',
-              lon: '106.7982',
-            },
-          ]);
+        if (url.startsWith('https://geocode.arcgis.com/')) {
+          return Response.json({
+            candidates: [
+              {
+                address: 'M Bloc Space',
+                location: { x: 106.7982, y: -6.2444 },
+                attributes: {
+                  PlaceName: 'M Bloc Space',
+                  Place_addr: 'Jl. Panglima Polim, Kebayoran Baru, Jakarta Selatan',
+                },
+              },
+            ],
+          });
         }
-        return new Response('not found', { status: 404 });
+        if (url.startsWith('https://photon.komoot.io/api/')) {
+          return Response.json({
+            features: [
+              {
+                geometry: { coordinates: [106.79825, -6.24442] },
+                properties: {
+                  name: 'M Bloc Space',
+                  city: 'Jakarta',
+                  countrycode: 'ID',
+                },
+              },
+              {
+                geometry: { coordinates: [106.8015, -6.2439] },
+                properties: {
+                  name: 'Blok M Square',
+                  street: 'Jl. Melawai 5',
+                  district: 'Kebayoran Baru',
+                  city: 'Jakarta Selatan',
+                  countrycode: 'ID',
+                },
+              },
+            ],
+          });
+        }
+        return Response.json([]);
       }),
     });
 
@@ -513,9 +541,15 @@ describe('PinDate API', () => {
       results: [
         {
           place_name: 'M Bloc Space',
-          address: 'M Bloc Space, Jl. Panglima Polim, Jakarta Selatan',
+          address: 'Jl. Panglima Polim, Kebayoran Baru, Jakarta Selatan',
           latitude: -6.2444,
           longitude: 106.7982,
+        },
+        {
+          place_name: 'Blok M Square',
+          address: 'Jl. Melawai 5, Kebayoran Baru, Jakarta Selatan',
+          latitude: -6.2439,
+          longitude: 106.8015,
         },
       ],
     });

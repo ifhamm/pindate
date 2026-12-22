@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Coordinates } from '../../lib/geo.ts';
 
 export interface StickerMapMarker {
@@ -15,6 +15,12 @@ export interface StickerMapMarker {
   label?: string;
 }
 
+export interface CenterPinConfig {
+  active: boolean;
+  emoji?: string;
+  label?: string;
+}
+
 interface StickerMapProps {
   markers: StickerMapMarker[];
   userLocation?: Coordinates | null;
@@ -22,45 +28,171 @@ interface StickerMapProps {
   onSelectMarker?: (id: string) => void;
   onMapClick?: (coords: Coordinates) => void;
   onMarkerDragEnd?: (id: string, coords: Coordinates) => void;
+  centerPin?: CenterPinConfig;
+  onCenterChange?: (coords: Coordinates) => void;
   focusCoords?: Coordinates | null;
   heightClass?: string;
   className?: string;
 }
 
-const DEFAULT_CENTER: [number, number] = [-6.2088, 106.8456]; // Jakarta
+const DEFAULT_CENTER: [number, number] = [106.8456, -6.2088]; // Jakarta [lng, lat]
+const ROUTE_SOURCE_ID = 'pindate-route-source';
+const ROUTE_LAYER_ID = 'pindate-route-layer';
 
-const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const FALLBACK_TILE_URL =
-  'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+const MAP_STYLES = {
+  cozy: 'https://tiles.openfreemap.org/styles/liberty',
+  bright: 'https://tiles.openfreemap.org/styles/bright',
+} as const;
 
-function createStickerIcon(marker: StickerMapMarker): L.DivIcon {
+type MapTheme = keyof typeof MAP_STYLES;
+
+function applySoftStickerPalette(map: maplibregl.Map) {
+  const style = map.getStyle();
+  if (!style?.layers) return;
+
+  for (const layer of style.layers) {
+    const id = layer.id.toLowerCase();
+    try {
+      if (layer.type === 'background') {
+        map.setPaintProperty(layer.id, 'background-color', '#FAF6F0');
+      } else if (layer.type === 'fill') {
+        if (id.includes('water')) {
+          map.setPaintProperty(layer.id, 'fill-color', '#CBE4F9');
+        } else if (
+          id.includes('park') ||
+          id.includes('grass') ||
+          id.includes('wood') ||
+          id.includes('green') ||
+          id.includes('meadow')
+        ) {
+          map.setPaintProperty(layer.id, 'fill-color', '#D8ECCF');
+        } else if (id.includes('building')) {
+          map.setPaintProperty(layer.id, 'fill-color', '#EFE5D8');
+        }
+      }
+    } catch {
+      // Abaikan layer dengan ekspresi paint yang tidak menerima nilai hex statis.
+    }
+  }
+}
+
+function createMarkerElement(marker: StickerMapMarker): HTMLDivElement {
   const bg = marker.bgHex ?? '#FFE599';
   const size = marker.selected ? 42 : 34;
   const shadow = marker.selected ? '3px 3px 0 #3D312A' : '2px 2px 0 #3D312A';
   const scale = marker.selected ? 'scale(1.08)' : 'scale(1)';
-  const content =
-    marker.number !== undefined
-      ? `<span style="font-family:Fredoka,sans-serif;font-weight:700;font-size:14px;color:#3D312A;">${marker.number}</span>`
-      : `<span style="font-size:${marker.selected ? 19 : 16}px;line-height:1;">${marker.emoji ?? '📍'}</span>`;
 
-  return L.divIcon({
-    className: 'pindate-marker',
-    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${bg};border:2.5px solid #3D312A;box-shadow:${shadow};display:flex;align-items:center;justify-content:center;transform:${scale};transition:transform 120ms ease;">${content}</div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-  });
+  const el = document.createElement('div');
+  el.style.width = `${size}px`;
+  el.style.height = `${size}px`;
+  el.style.borderRadius = '9999px';
+  el.style.background = bg;
+  el.style.border = '2.5px solid #3D312A';
+  el.style.boxShadow = shadow;
+  el.style.display = 'flex';
+  el.style.alignItems = 'center';
+  el.style.justifyContent = 'center';
+  el.style.cursor = 'pointer';
+  el.style.transform = scale;
+  el.style.transition = 'transform 120ms ease';
+
+  if (marker.number !== undefined) {
+    const span = document.createElement('span');
+    span.textContent = String(marker.number);
+    span.style.fontFamily = 'Fredoka, sans-serif';
+    span.style.fontWeight = '700';
+    span.style.fontSize = '14px';
+    span.style.color = '#3D312A';
+    el.appendChild(span);
+  } else {
+    const span = document.createElement('span');
+    span.textContent = marker.emoji ?? '📍';
+    span.style.fontSize = marker.selected ? '19px' : '16px';
+    span.style.lineHeight = '1';
+    el.appendChild(span);
+  }
+
+  return el;
 }
 
-function createUserIcon(): L.DivIcon {
-  return L.divIcon({
-    className: 'pindate-user-marker',
-    html: `<div style="position:relative;width:22px;height:22px;display:flex;align-items:center;justify-content:center;">
-      <div style="position:absolute;inset:-6px;border-radius:9999px;background:rgba(255,181,194,0.45);border:1.5px solid #3D312A;"></div>
-      <div style="width:14px;height:14px;border-radius:9999px;background:#FFB5C2;border:2.5px solid #3D312A;position:relative;z-index:2;"></div>
-    </div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-  });
+function createUserElement(): HTMLDivElement {
+  const outer = document.createElement('div');
+  outer.style.position = 'relative';
+  outer.style.width = '24px';
+  outer.style.height = '24px';
+  outer.style.display = 'flex';
+  outer.style.alignItems = 'center';
+  outer.style.justifyContent = 'center';
+
+  const halo = document.createElement('div');
+  halo.style.position = 'absolute';
+  halo.style.inset = '-6px';
+  halo.style.borderRadius = '9999px';
+  halo.style.background = 'rgba(255, 181, 194, 0.48)';
+  halo.style.border = '1.5px solid #3D312A';
+
+  const dot = document.createElement('div');
+  dot.style.position = 'relative';
+  dot.style.zIndex = '2';
+  dot.style.width = '14px';
+  dot.style.height = '14px';
+  dot.style.borderRadius = '9999px';
+  dot.style.background = '#FFB5C2';
+  dot.style.border = '2.5px solid #3D312A';
+
+  outer.appendChild(halo);
+  outer.appendChild(dot);
+  return outer;
+}
+
+function syncRouteLayer(map: maplibregl.Map, routePoints?: Coordinates[]) {
+  const coordinates =
+    routePoints && routePoints.length >= 2
+      ? routePoints.map((p) => [p.longitude, p.latitude])
+      : [];
+
+  const data: GeoJSON.FeatureCollection<GeoJSON.LineString> = {
+    type: 'FeatureCollection',
+    features:
+      coordinates.length >= 2
+        ? [
+            {
+              type: 'Feature',
+              properties: {},
+              geometry: { type: 'LineString', coordinates },
+            },
+          ]
+        : [],
+  };
+
+  const existing = map.getSource(ROUTE_SOURCE_ID) as
+    | maplibregl.GeoJSONSource
+    | undefined;
+  if (existing) {
+    existing.setData(data);
+    return;
+  }
+
+  try {
+    map.addSource(ROUTE_SOURCE_ID, { type: 'geojson', data });
+    map.addLayer({
+      id: ROUTE_LAYER_ID,
+      type: 'line',
+      source: ROUTE_SOURCE_ID,
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': '#3D312A',
+        'line-width': 3.5,
+        'line-dasharray': [2, 2],
+        'line-opacity': 0.85,
+      },
+    });
+  } catch {
+    // Abaikan bila style belum siap.
+  }
 }
 
 export function StickerMap({
@@ -70,24 +202,35 @@ export function StickerMap({
   onSelectMarker,
   onMapClick,
   onMarkerDragEnd,
+  centerPin,
+  onCenterChange,
   focusCoords,
   heightClass = 'h-[52dvh] min-h-[320px]',
   className = '',
 }: StickerMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markersLayerRef = useRef<L.LayerGroup | null>(null);
-  const routeLayerRef = useRef<L.LayerGroup | null>(null);
-  const userLayerRef = useRef<L.LayerGroup | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const markerInstancesRef = useRef<maplibregl.Marker[]>([]);
+  const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const hasFittedRef = useRef(false);
-  const [tilesLoading, setTilesLoading] = useState(true);
+  const routePointsRef = useRef(routePoints);
+  routePointsRef.current = routePoints;
+
+  const [theme, setTheme] = useState<MapTheme>('cozy');
+  const [mapLoading, setMapLoading] = useState(true);
+  const [isMoving, setIsMoving] = useState(false);
 
   const onSelectMarkerRef = useRef(onSelectMarker);
   const onMapClickRef = useRef(onMapClick);
   const onMarkerDragEndRef = useRef(onMarkerDragEnd);
+  const onCenterChangeRef = useRef(onCenterChange);
+  const centerPinActiveRef = useRef(Boolean(centerPin?.active));
+
   onSelectMarkerRef.current = onSelectMarker;
   onMapClickRef.current = onMapClick;
   onMarkerDragEndRef.current = onMarkerDragEnd;
+  onCenterChangeRef.current = onCenterChange;
+  centerPinActiveRef.current = Boolean(centerPin?.active);
 
   const focusLat = focusCoords?.latitude ?? null;
   const focusLng = focusCoords?.longitude ?? null;
@@ -98,143 +241,136 @@ export function StickerMap({
 
     const initialCenter: [number, number] =
       focusLat !== null && focusLng !== null
-        ? [focusLat, focusLng]
+        ? [focusLng, focusLat]
         : DEFAULT_CENTER;
 
-    const map = L.map(container, {
+    const map = new maplibregl.Map({
+      container,
+      style: MAP_STYLES[theme],
       center: initialCenter,
-      zoom: focusLat !== null && focusLng !== null ? 15 : 12,
-      zoomControl: false,
-      attributionControl: true,
-      tapHold: false,
+      zoom: focusLat !== null && focusLng !== null ? 15 : 12.2,
+      attributionControl: { compact: true },
     });
 
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    map.addControl(
+      new maplibregl.NavigationControl({ showCompass: true, showZoom: true }),
+      'bottom-right'
+    );
 
-    let tileErrors = 0;
-    let anyTileLoaded = false;
-    let switchedToFallback = false;
+    const handleStyleLoad = () => {
+      applySoftStickerPalette(map);
+      syncRouteLayer(map, routePointsRef.current);
+      setMapLoading(false);
+    };
 
-    const primaryLayer = L.tileLayer(OSM_TILE_URL, {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-      keepBuffer: 4,
+    map.on('style.load', handleStyleLoad);
+    map.on('load', () => setMapLoading(false));
+
+    map.on('movestart', () => {
+      if (centerPinActiveRef.current) setIsMoving(true);
     });
 
-    primaryLayer.on('tileload', () => {
-      anyTileLoaded = true;
-      setTilesLoading(false);
-    });
-
-    primaryLayer.on('load', () => {
-      setTilesLoading(false);
-    });
-
-    primaryLayer.on('tileerror', () => {
-      tileErrors += 1;
-      if (!anyTileLoaded && !switchedToFallback && tileErrors >= 3) {
-        switchedToFallback = true;
-        map.removeLayer(primaryLayer);
-        const fallbackLayer = L.tileLayer(FALLBACK_TILE_URL, {
-          attribution: '&copy; OpenStreetMap &copy; CARTO',
-          subdomains: 'abcd',
-          maxZoom: 19,
-          keepBuffer: 4,
+    map.on('moveend', () => {
+      if (centerPinActiveRef.current) {
+        setIsMoving(false);
+        const c = map.getCenter();
+        onCenterChangeRef.current?.({
+          latitude: Number(c.lat.toFixed(6)),
+          longitude: Number(c.lng.toFixed(6)),
         });
-        fallbackLayer.on('tileload', () => setTilesLoading(false));
-        fallbackLayer.on('load', () => setTilesLoading(false));
-        fallbackLayer.addTo(map);
       }
     });
 
-    primaryLayer.addTo(map);
-
-    const routeLayer = L.layerGroup().addTo(map);
-    const markersLayer = L.layerGroup().addTo(map);
-    const userLayer = L.layerGroup().addTo(map);
-
-    map.on('click', (e: L.LeafletMouseEvent) => {
+    map.on('click', (e) => {
+      if (centerPinActiveRef.current) {
+        map.easeTo({ center: e.lngLat, duration: 280 });
+      }
       if (onMapClickRef.current) {
         onMapClickRef.current({
-          latitude: Number(e.latlng.lat.toFixed(6)),
-          longitude: Number(e.latlng.lng.toFixed(6)),
+          latitude: Number(e.lngLat.lat.toFixed(6)),
+          longitude: Number(e.lngLat.lng.toFixed(6)),
         });
       }
     });
 
     mapRef.current = map;
-    routeLayerRef.current = routeLayer;
-    markersLayerRef.current = markersLayer;
-    userLayerRef.current = userLayer;
 
-    const invalidate = () => {
-      if (mapRef.current) {
-        mapRef.current.invalidateSize({ animate: false });
-      }
-    };
-
-    const rafId = window.requestAnimationFrame(invalidate);
-    const timer1 = window.setTimeout(invalidate, 150);
-    const timer2 = window.setTimeout(invalidate, 450);
-    const loadingFailSafe = window.setTimeout(() => setTilesLoading(false), 3500);
-
+    const failSafe = window.setTimeout(() => setMapLoading(false), 3500);
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(() => {
-        invalidate();
+        map.resize();
       });
       resizeObserver.observe(container);
     }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      window.clearTimeout(timer1);
-      window.clearTimeout(timer2);
-      window.clearTimeout(loadingFailSafe);
+      window.clearTimeout(failSafe);
       resizeObserver?.disconnect();
+      markerInstancesRef.current.forEach((m) => m.remove());
+      markerInstancesRef.current = [];
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
-      routeLayerRef.current = null;
-      markersLayerRef.current = null;
-      userLayerRef.current = null;
       hasFittedRef.current = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Ganti style (Cozy / Terang)
+  const firstThemeRef = useRef(true);
   useEffect(() => {
     const map = mapRef.current;
-    const markersLayer = markersLayerRef.current;
-    if (!map || !markersLayer) return;
+    if (!map) return;
+    if (firstThemeRef.current) {
+      firstThemeRef.current = false;
+      return;
+    }
+    setMapLoading(true);
+    map.setStyle(MAP_STYLES[theme]);
+  }, [theme]);
 
-    markersLayer.clearLayers();
-    const latLngs: L.LatLngExpression[] = [];
+  // Sinkronisasi marker pin stiker
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    markerInstancesRef.current.forEach((m) => m.remove());
+    markerInstancesRef.current = [];
+
+    const bounds = new maplibregl.LngLatBounds();
+    let count = 0;
 
     for (const marker of markers) {
-      const point: L.LatLngExpression = [marker.latitude, marker.longitude];
-      latLngs.push(point);
-
-      const leafMarker = L.marker(point, {
-        icon: createStickerIcon(marker),
-        zIndexOffset: marker.selected ? 500 : 0,
-        draggable: Boolean(marker.draggable),
-      });
-
-      if (marker.label) {
-        leafMarker.bindTooltip(marker.label, {
-          direction: 'top',
-          offset: [0, -20],
-        });
-      }
-
+      const el = createMarkerElement(marker);
       if (onSelectMarkerRef.current) {
-        leafMarker.on('click', () => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
           onSelectMarkerRef.current?.(marker.id);
         });
       }
 
+      const leafMarker = new maplibregl.Marker({
+        element: el,
+        draggable: Boolean(marker.draggable),
+      })
+        .setLngLat([marker.longitude, marker.latitude])
+        .addTo(map);
+
+      if (marker.label) {
+        leafMarker.setPopup(
+          new maplibregl.Popup({
+            offset: 24,
+            closeButton: false,
+            className: 'pindate-popup',
+          }).setText(marker.label)
+        );
+      }
+
       if (marker.draggable) {
         leafMarker.on('dragend', () => {
-          const pos = leafMarker.getLatLng();
+          const pos = leafMarker.getLngLat();
           onMarkerDragEndRef.current?.(marker.id, {
             latitude: Number(pos.lat.toFixed(6)),
             longitude: Number(pos.lng.toFixed(6)),
@@ -242,61 +378,68 @@ export function StickerMap({
         });
       }
 
-      leafMarker.addTo(markersLayer);
+      markerInstancesRef.current.push(leafMarker);
+      bounds.extend([marker.longitude, marker.latitude]);
+      count += 1;
     }
 
-    if (latLngs.length > 0 && !hasFittedRef.current) {
-      if (latLngs.length === 1) {
-        map.setView(latLngs[0], 15, { animate: false });
+    if (count > 0 && !hasFittedRef.current && !centerPin?.active) {
+      if (count === 1) {
+        map.jumpTo({
+          center: [markers[0].longitude, markers[0].latitude],
+          zoom: 15,
+        });
       } else {
-        const bounds = L.latLngBounds(latLngs);
-        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+        map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
       }
       hasFittedRef.current = true;
     }
-  }, [markers]);
+  }, [centerPin?.active, markers]);
 
+  // Sinkronisasi garis rute Itinerary
   useEffect(() => {
-    const routeLayer = routeLayerRef.current;
-    if (!routeLayer) return;
-    routeLayer.clearLayers();
-
-    if (routePoints && routePoints.length >= 2) {
-      const latLngs: L.LatLngExpression[] = routePoints.map((p) => [
-        p.latitude,
-        p.longitude,
-      ]);
-      L.polyline(latLngs, {
-        color: '#3D312A',
-        weight: 4,
-        dashArray: '8 8',
-        opacity: 0.85,
-      }).addTo(routeLayer);
-    }
+    const map = mapRef.current;
+    if (!map || !map.isStyleLoaded()) return;
+    syncRouteLayer(map, routePoints);
   }, [routePoints]);
 
+  // Sinkronisasi lokasi GPS user
   useEffect(() => {
-    const userLayer = userLayerRef.current;
-    if (!userLayer) return;
-    userLayer.clearLayers();
+    const map = mapRef.current;
+    if (!map) return;
+    userMarkerRef.current?.remove();
+    userMarkerRef.current = null;
 
     if (userLocation) {
-      L.marker([userLocation.latitude, userLocation.longitude], {
-        icon: createUserIcon(),
-        zIndexOffset: 600,
+      userMarkerRef.current = new maplibregl.Marker({
+        element: createUserElement(),
       })
-        .bindTooltip('Lokasi Kamu', { direction: 'top', offset: [0, -14] })
-        .addTo(userLayer);
+        .setLngLat([userLocation.longitude, userLocation.latitude])
+        .addTo(map);
     }
   }, [userLocation]);
 
+  // Fokus kamera ketika focusCoords berubah
   useEffect(() => {
     const map = mapRef.current;
     if (!map || focusLat === null || focusLng === null) return;
-    map.setView([focusLat, focusLng], Math.max(map.getZoom(), 14), {
-      animate: true,
+    map.flyTo({
+      center: [focusLng, focusLat],
+      zoom: Math.max(map.getZoom(), 15),
+      duration: 600,
     });
   }, [focusLat, focusLng]);
+
+  // Emit koordinat tengah awal saat centerPin baru diaktifkan
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !centerPin?.active) return;
+    const c = map.getCenter();
+    onCenterChangeRef.current?.({
+      latitude: Number(c.lat.toFixed(6)),
+      longitude: Number(c.lng.toFixed(6)),
+    });
+  }, [centerPin?.active]);
 
   return (
     <div
@@ -304,13 +447,46 @@ export function StickerMap({
     >
       <div
         ref={containerRef}
-        className={`h-full w-full z-0 touch-none ${onMapClick ? 'cursor-crosshair' : ''}`}
+        className={`h-full w-full z-0 ${onMapClick ? 'cursor-crosshair' : ''}`}
       />
-      {tilesLoading ? (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-cream-soft/75 backdrop-blur-[1px]">
+
+      {/* Toggle Gaya Peta */}
+      <button
+        type="button"
+        onClick={() => setTheme((t) => (t === 'cozy' ? 'bright' : 'cozy'))}
+        aria-label="Ganti tema peta"
+        className="absolute bottom-3 left-3 z-20 rounded-full border-2 border-espresso bg-cream/95 px-2.5 py-1 font-display text-[10px] font-bold text-espresso shadow-sticker cursor-pointer sticker-press"
+      >
+        {theme === 'cozy' ? '🎨 Cozy' : '☀️ Terang'}
+      </button>
+
+      {/* Gojek/Grab-style Center Pin */}
+      {centerPin?.active ? (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+          <div className="relative flex flex-col items-center">
+            <div
+              className={`flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-espresso bg-pink shadow-sticker-dark transition-transform duration-150 ${
+                isMoving ? '-translate-y-7 scale-110' : '-translate-y-4 scale-100'
+              }`}
+            >
+              <span className="text-xl leading-none" aria-hidden="true">
+                {centerPin.emoji ?? '📍'}
+              </span>
+            </div>
+            <div
+              className={`h-2 w-4 rounded-full bg-espresso/35 transition-transform duration-150 ${
+                isMoving ? 'scale-75 opacity-60' : 'scale-100 opacity-90'
+              }`}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {mapLoading ? (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-cream-soft/75 backdrop-blur-[1px]">
           <div className="inline-flex items-center gap-2 rounded-full border-2 border-espresso bg-cream px-3 py-1.5 font-display text-xs font-semibold text-espresso shadow-sticker">
             <span className="h-3.5 w-3.5 rounded-full border-2 border-espresso border-t-pink animate-spin" />
-            Memuat peta...
+            Memuat peta vektor...
           </div>
         </div>
       ) : null}

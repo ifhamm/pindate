@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Crosshair,
+  MagnifyingGlass,
   MapPin,
   NavigationArrow,
   Path,
   WarningCircle,
   X,
 } from '@phosphor-icons/react';
+import { useAuth } from '../../contexts/AuthContext.tsx';
+import { searchPlaces } from '../../lib/api.ts';
 import {
   buildGoogleMapsPlaceUrl,
   formatDistance,
@@ -18,12 +21,14 @@ import { supabase } from '../../lib/supabase.ts';
 import {
   CATEGORIES,
   type ItemCategory,
+  type PlaceCandidate,
   type WishlistItem,
 } from '../../types.ts';
 import {
   StickerBadge,
   StickerButton,
   StickerCard,
+  StickerInput,
 } from '../ui/StickerPrimitives.tsx';
 import { StickerMap, type StickerMapMarker } from './StickerMap.tsx';
 
@@ -48,15 +53,44 @@ export function MapsView({
   onAddToItinerary,
   onItemUpdated,
 }: MapsViewProps) {
+  const { session } = useAuth();
   const [categoryFilter, setCategoryFilter] = useState<'all' | ItemCategory>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusCoords, setFocusCoords] = useState<Coordinates | null>(null);
 
-  // Mode pasang pin langsung di peta utama untuk item yang belum punya koordinat
+  // Search bar langsung di tab Maps
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<PlaceCandidate[]>([]);
+  const [searching, setSearching] = useState(false);
+  const searchSeqRef = useRef(0);
+
+  // Mode pasang pin ala Gojek di peta utama untuk item yang belum punya koordinat
   const [pinningItem, setPinningItem] = useState<WishlistItem | null>(null);
   const [draftPinCoords, setDraftPinCoords] = useState<Coordinates | null>(null);
   const [savingPin, setSavingPin] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
+      setSearchResults([]);
+      return;
+    }
+
+    const seq = ++searchSeqRef.current;
+    const timer = window.setTimeout(() => {
+      setSearching(true);
+      void searchPlaces(trimmed, session?.access_token, userCoords).then(
+        (res) => {
+          if (searchSeqRef.current !== seq) return;
+          setSearchResults(res);
+          setSearching(false);
+        }
+      );
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, session?.access_token, userCoords]);
 
   const mappedItems = useMemo(
     () =>
@@ -79,37 +113,29 @@ export function MapsView({
     [mappedItems, selectedId]
   );
 
-  const markers = useMemo<StickerMapMarker[]>(() => {
-    const base: StickerMapMarker[] = mappedItems.map((item) => {
-      const cat = CATEGORIES.find((c) => c.id === item.category) ?? CATEGORIES[4];
-      return {
-        id: item.id,
-        latitude: item.latitude as number,
-        longitude: item.longitude as number,
-        emoji: cat.emoji,
-        bgHex: cat.hex,
-        selected: !pinningItem && selectedItem?.id === item.id,
-        label: item.place_name ?? item.title,
-      };
-    });
+  const markers = useMemo<StickerMapMarker[]>(
+    () =>
+      mappedItems.map((item) => {
+        const cat = CATEGORIES.find((c) => c.id === item.category) ?? CATEGORIES[4];
+        return {
+          id: item.id,
+          latitude: item.latitude as number,
+          longitude: item.longitude as number,
+          emoji: cat.emoji,
+          bgHex: cat.hex,
+          selected: !pinningItem && selectedItem?.id === item.id,
+          label: item.place_name ?? item.title,
+        };
+      }),
+    [mappedItems, pinningItem, selectedItem?.id]
+  );
 
-    if (pinningItem && draftPinCoords) {
-      const cat =
-        CATEGORIES.find((c) => c.id === pinningItem.category) ?? CATEGORIES[4];
-      base.push({
-        id: '__draft_pin__',
-        latitude: draftPinCoords.latitude,
-        longitude: draftPinCoords.longitude,
-        emoji: cat.emoji,
-        bgHex: '#FFB5C2',
-        selected: true,
-        draggable: true,
-        label: `${pinningItem.title} (geser untuk ubah)`,
-      });
-    }
-
-    return base;
-  }, [draftPinCoords, mappedItems, pinningItem, selectedItem?.id]);
+  const handleSelectSearchPlace = useCallback((place: PlaceCandidate) => {
+    searchSeqRef.current += 1;
+    setSearchResults([]);
+    setSearchQuery(place.place_name);
+    setFocusCoords({ latitude: place.latitude, longitude: place.longitude });
+  }, []);
 
   async function handleLocateMe() {
     const next = await onRequestLocation();
@@ -120,7 +146,7 @@ export function MapsView({
 
   function startPinning(item: WishlistItem) {
     setPinningItem(item);
-    setDraftPinCoords(null);
+    setDraftPinCoords(userCoords ?? null);
     setPinError(null);
     if (userCoords) {
       setFocusCoords(userCoords);
@@ -179,8 +205,71 @@ export function MapsView({
         )
       : null;
 
+  const pinningEmoji = pinningItem
+    ? (CATEGORIES.find((c) => c.id === pinningItem.category) ?? CATEGORIES[4]).emoji
+    : '📍';
+
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-3">
+      {/* Search Bar langsung di atas peta */}
+      <div className="relative">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <StickerInput
+              type="text"
+              placeholder="Cari tempat / daerah (misal: Blok M, PIK, Braga)..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="py-2.5 pl-9 pr-8 text-xs"
+            />
+            <MagnifyingGlass
+              size={15}
+              weight="duotone"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-espresso/60"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSearchResults([]);
+                }}
+                aria-label="Hapus pencarian"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-espresso/60 cursor-pointer"
+              >
+                <X size={14} weight="bold" />
+              </button>
+            ) : null}
+          </div>
+          {searching ? (
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-espresso bg-cream">
+              <span className="h-4 w-4 rounded-full border-2 border-espresso border-t-pink animate-spin" />
+            </div>
+          ) : null}
+        </div>
+
+        {searchResults.length > 0 ? (
+          <ul className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border-2 border-espresso bg-cream p-1.5 shadow-sticker-dark space-y-1">
+            {searchResults.map((place, idx) => (
+              <li key={`${place.latitude}-${place.longitude}-${idx}`}>
+                <button
+                  type="button"
+                  onClick={() => handleSelectSearchPlace(place)}
+                  className="w-full rounded-xl px-3 py-2 text-left cursor-pointer hover:bg-butter/40"
+                >
+                  <p className="font-display text-xs font-bold text-espresso truncate">
+                    {place.place_name}
+                  </p>
+                  <p className="text-[11px] font-semibold text-espresso/65 truncate">
+                    {place.address}
+                  </p>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
       <div className="-mx-4 px-4 overflow-x-auto pb-1">
         <div className="flex gap-2 w-max">
           <button
@@ -214,10 +303,11 @@ export function MapsView({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="font-display text-xs font-bold text-espresso">
-                📍 Mode Pasang Titik di Peta
+                📍 Geser Peta ke Lokasi (ala Gojek)
               </p>
               <p className="text-xs font-semibold text-espresso/80 truncate">
-                Ketuk area peta untuk menaruh pin: <span className="font-bold text-espresso">{pinningItem.title}</span>
+                Arahkan pin tengah ke lokasi:{' '}
+                <span className="font-bold text-espresso">{pinningItem.title}</span>
               </p>
             </div>
             <button
@@ -240,7 +330,7 @@ export function MapsView({
             <span className="text-[11px] font-bold text-espresso/75">
               {draftPinCoords
                 ? `${draftPinCoords.latitude.toFixed(5)}, ${draftPinCoords.longitude.toFixed(5)}`
-                : 'Belum ada titik diketuk'}
+                : 'Geser peta untuk memilih titik'}
             </span>
             <div className="flex items-center gap-2 shrink-0">
               <StickerButton
@@ -272,18 +362,10 @@ export function MapsView({
           markers={markers}
           userLocation={userCoords}
           focusCoords={focusCoords}
-          onMapClick={pinningItem ? (coords) => setDraftPinCoords(coords) : undefined}
-          onMarkerDragEnd={
-            pinningItem
-              ? (id, coords) => {
-                  if (id === '__draft_pin__') {
-                    setDraftPinCoords(coords);
-                  }
-                }
-              : undefined
-          }
+          centerPin={pinningItem ? { active: true, emoji: pinningEmoji } : undefined}
+          onCenterChange={pinningItem ? (coords) => setDraftPinCoords(coords) : undefined}
           onSelectMarker={(id) => {
-            if (id === '__draft_pin__' || pinningItem) return;
+            if (pinningItem) return;
             setSelectedId(id);
             const found = mappedItems.find((i) => i.id === id);
             if (found && found.latitude !== null && found.longitude !== null) {
@@ -389,7 +471,7 @@ export function MapsView({
             Belum ada pin di peta
           </p>
           <p className="text-xs font-semibold text-espresso/75">
-            Ketuk tombol <span className="font-bold text-espresso">+ Pin di Peta</span> pada item di bawah untuk langsung menaruh titiknya.
+            Cari lokasi di atas atau ketuk <span className="font-bold text-espresso">+ Pin di Peta</span> pada item di bawah.
           </p>
         </StickerCard>
       ) : null}

@@ -106,7 +106,7 @@ export function createApp(options: { fetchImpl?: typeof fetch } = {}) {
     const lon = lonRaw !== undefined ? Number(lonRaw) : undefined;
 
     const cacheKey = new Request(
-      `https://cache.pindate.internal/places?q=${encodeURIComponent(q.toLowerCase())}&lat=${
+      `https://cache.pindate.internal/v2/places?q=${encodeURIComponent(q.toLowerCase())}&lat=${
         lat !== undefined && Number.isFinite(lat) ? lat.toFixed(2) : ''
       }&lon=${lon !== undefined && Number.isFinite(lon) ? lon.toFixed(2) : ''}`
     );

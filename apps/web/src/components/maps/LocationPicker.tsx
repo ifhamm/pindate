@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowsOutSimple,
   Check,
+  ClipboardText,
   Crosshair,
   MagnifyingGlass,
   MapPin,
@@ -57,26 +58,11 @@ export function LocationPicker({
   const [focusCoords, setFocusCoords] = useState<Coordinates | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const hasCoords = value.latitude !== null && value.longitude !== null;
+  const reqSeqRef = useRef(0);
+  const valueRef = useRef(value);
+  valueRef.current = value;
 
-  const pickedMarkers = useMemo(
-    () =>
-      hasCoords
-        ? [
-            {
-              id: 'picked',
-              latitude: value.latitude as number,
-              longitude: value.longitude as number,
-              emoji,
-              bgHex: '#FFB5C2',
-              selected: true,
-              draggable: true,
-              label: value.place_name ?? 'Geser pin atau ketuk peta',
-            },
-          ]
-        : [],
-    [emoji, hasCoords, value.latitude, value.longitude, value.place_name]
-  );
+  const hasCoords = value.latitude !== null && value.longitude !== null;
 
   const activeFocusCoords = useMemo(() => {
     if (focusCoords) return focusCoords;
@@ -89,23 +75,19 @@ export function LocationPicker({
     return userCoords ?? null;
   }, [focusCoords, hasCoords, userCoords, value.latitude, value.longitude]);
 
-  async function handleSearch() {
-    const trimmed = query.trim();
-    if (!trimmed) return;
-    setMessage(null);
-    setResults([]);
-    setSearching(true);
-
-    try {
-      const mapsUrl = extractGoogleMapsUrl(trimmed);
-      if (mapsUrl) {
+  const runResolveMapsUrl = useCallback(
+    async (mapsUrl: string) => {
+      setSearching(true);
+      setResults([]);
+      setMessage(null);
+      try {
         const resolved = await resolveGoogleMapsLink(
           mapsUrl,
           session?.access_token
         );
         onChange({
-          place_name: resolved.place_name ?? value.place_name ?? 'Lokasi Pin',
-          address: resolved.address ?? value.address,
+          place_name: resolved.place_name ?? valueRef.current.place_name ?? 'Lokasi Pin',
+          address: resolved.address ?? valueRef.current.address,
           latitude: resolved.latitude,
           longitude: resolved.longitude,
           google_maps_url: resolved.google_maps_url,
@@ -119,39 +101,104 @@ export function LocationPicker({
         if (resolved.fallback) {
           setShowMap(true);
           setMessage(
-            'Link tersimpan, tapi koordinat belum ketemu. Ketuk titik lokasi di peta di bawah ya!'
+            'Link tersimpan, tapi koordinat belum ketemu. Geser peta di bawah untuk pasang pin!'
           );
         } else {
           setMessage('Koordinat dari link Google Maps berhasil diambil!');
           setQuery('');
         }
-        return;
+      } finally {
+        setSearching(false);
       }
+    },
+    [onChange, session?.access_token]
+  );
 
-      if (trimmed.length < 2) {
-        setMessage('Ketik minimal 2 huruf nama tempat.');
-        return;
-      }
+  // Live debounced autocomplete untuk pencarian tempat di Indonesia
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed || extractGoogleMapsUrl(trimmed) || trimmed.length < 2) {
+      setResults([]);
+      return;
+    }
 
+    const seq = ++reqSeqRef.current;
+    const timer = window.setTimeout(() => {
+      setSearching(true);
+      void searchPlaces(trimmed, session?.access_token, userCoords).then(
+        (candidates) => {
+          if (reqSeqRef.current !== seq) return;
+          setResults(candidates);
+          setSearching(false);
+        }
+      );
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [query, session?.access_token, userCoords]);
+
+  async function handleSearch() {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    setMessage(null);
+
+    const mapsUrl = extractGoogleMapsUrl(trimmed);
+    if (mapsUrl) {
+      await runResolveMapsUrl(mapsUrl);
+      return;
+    }
+
+    if (trimmed.length < 2) {
+      setMessage('Ketik minimal 2 huruf nama tempat.');
+      return;
+    }
+
+    const seq = ++reqSeqRef.current;
+    setSearching(true);
+    try {
       const candidates = await searchPlaces(
         trimmed,
         session?.access_token,
         userCoords
       );
+      if (reqSeqRef.current !== seq) return;
       if (candidates.length === 0) {
+        setResults([]);
         setMessage(
-          'Tempat tidak ditemukan. Tempel link Google Maps atau ketuk peta di bawah untuk pasang pin.'
+          'Belum ketemu di database peta. Tempel link Google Maps atau geser pin di peta!'
         );
         setShowMap(true);
       } else {
         setResults(candidates);
       }
     } finally {
-      setSearching(false);
+      if (reqSeqRef.current === seq) setSearching(false);
+    }
+  }
+
+  async function handlePasteGoogleMaps() {
+    if (!navigator.clipboard?.readText) {
+      setMessage('Tempel link Google Maps langsung ke kolom pencarian di atas ya!');
+      return;
+    }
+    try {
+      const clip = await navigator.clipboard.readText();
+      const mapsUrl = extractGoogleMapsUrl(clip);
+      if (!mapsUrl) {
+        setMessage('Belum ada link Google Maps di clipboard. Salin dari Google Maps lalu coba lagi!');
+        return;
+      }
+      setQuery(mapsUrl);
+      await runResolveMapsUrl(mapsUrl);
+    } catch {
+      setMessage('Izin clipboard ditolak. Tempel link Google Maps ke kolom di atas ya!');
     }
   }
 
   function handleSelectCandidate(candidate: PlaceCandidate) {
+    reqSeqRef.current += 1;
     onChange({
       place_name: candidate.place_name,
       address: candidate.address,
@@ -165,24 +212,37 @@ export function LocationPicker({
     });
     setResults([]);
     setQuery('');
-    setMessage(null);
+    setShowMap(true);
+    setMessage('Lokasi dipilih! Geser peta sedikit kalau ingin lebih presisi.');
   }
 
-  function updatePinCoords(coords: Coordinates) {
-    onChange({
-      place_name: value.place_name ?? 'Lokasi Pin',
-      address: value.address,
-      latitude: coords.latitude,
-      longitude: coords.longitude,
-      google_maps_url: value.google_maps_url,
-    });
-    setMessage('Pin dipasang! Kamu bisa geser pin atau ketuk titik lain untuk ubah.');
-  }
+  const handleCenterPinChange = useCallback(
+    (coords: Coordinates) => {
+      const current = valueRef.current;
+      if (
+        current.latitude !== null &&
+        current.longitude !== null &&
+        Math.abs(current.latitude - coords.latitude) < 0.00001 &&
+        Math.abs(current.longitude - coords.longitude) < 0.00001
+      ) {
+        return;
+      }
+      onChange({
+        place_name: current.place_name ?? 'Lokasi Pin',
+        address: current.address,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        google_maps_url: current.google_maps_url,
+      });
+    },
+    [onChange]
+  );
 
   function handleUseCurrentLocation() {
     if (!userCoords) return;
     setFocusCoords(userCoords);
-    updatePinCoords(userCoords);
+    handleCenterPinChange(userCoords);
+    setMessage('Pin dipindahkan ke lokasi GPS kamu!');
   }
 
   return (
@@ -192,21 +252,31 @@ export function LocationPicker({
           <MapPin size={14} weight="duotone" />
           Lokasi Tempat (opsional)
         </label>
-        <StickerButton
-          type="button"
-          variant={showMap ? 'cream' : 'butter'}
-          size="sm"
-          onClick={() => setShowMap((prev) => !prev)}
-        >
-          <MapTrifold size={14} weight="duotone" />
-          {showMap ? 'Tutup Peta' : 'Pilih di Peta'}
-        </StickerButton>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void handlePasteGoogleMaps()}
+            className="inline-flex items-center gap-1 rounded-xl border-2 border-espresso bg-cream px-2.5 py-1 font-display text-[11px] font-semibold text-espresso cursor-pointer sticker-press"
+          >
+            <ClipboardText size={13} weight="duotone" />
+            Tempel GMaps
+          </button>
+          <StickerButton
+            type="button"
+            variant={showMap ? 'cream' : 'butter'}
+            size="sm"
+            onClick={() => setShowMap((prev) => !prev)}
+          >
+            <MapTrifold size={14} weight="duotone" />
+            {showMap ? 'Tutup' : 'Peta'}
+          </StickerButton>
+        </div>
       </div>
 
       <div className="flex gap-2">
         <StickerInput
           type="text"
-          placeholder="Cari nama tempat atau tempel link Google Maps"
+          placeholder="Cari nama tempat / mall / area di Indo..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -230,7 +300,7 @@ export function LocationPicker({
       </div>
 
       {results.length > 0 ? (
-        <ul className="space-y-1.5 max-h-40 overflow-y-auto">
+        <ul className="space-y-1.5 max-h-48 overflow-y-auto">
           {results.map((item, idx) => (
             <li key={`${item.latitude}-${item.longitude}-${idx}`}>
               <button
@@ -309,7 +379,7 @@ export function LocationPicker({
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-bold text-espresso/75">
-              Ketuk peta atau geser pin untuk menaruh titik:
+              Geser peta sampai pin pas di lokasi (ala Gojek):
             </p>
             <div className="flex items-center gap-1.5 shrink-0">
               {userCoords ? (
@@ -333,12 +403,12 @@ export function LocationPicker({
             </div>
           </div>
           <StickerMap
-            heightClass="h-60"
-            markers={pickedMarkers}
+            heightClass="h-64"
+            markers={[]}
             userLocation={userCoords}
             focusCoords={activeFocusCoords}
-            onMapClick={updatePinCoords}
-            onMarkerDragEnd={(_id, coords) => updatePinCoords(coords)}
+            centerPin={{ active: true, emoji }}
+            onCenterChange={handleCenterPinChange}
           />
         </div>
       ) : null}
@@ -353,10 +423,10 @@ export function LocationPicker({
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <div>
               <h3 className="font-display text-base font-bold text-espresso">
-                Pilih Titik Lokasi
+                Geser Peta untuk Pasang Pin
               </h3>
               <p className="text-[11px] font-semibold text-espresso/70">
-                Ketuk area peta atau geser pin, lalu tekan Selesai.
+                Posisikan pin tepat di atas lokasi, lalu ketuk Selesai.
               </p>
             </div>
             <button
@@ -372,11 +442,11 @@ export function LocationPicker({
           <div className="relative flex-1 min-h-0">
             <StickerMap
               heightClass="h-full"
-              markers={pickedMarkers}
+              markers={[]}
               userLocation={userCoords}
               focusCoords={activeFocusCoords}
-              onMapClick={updatePinCoords}
-              onMarkerDragEnd={(_id, coords) => updatePinCoords(coords)}
+              centerPin={{ active: true, emoji }}
+              onCenterChange={handleCenterPinChange}
             />
             {userCoords ? (
               <div className="absolute top-3 right-3 z-20">
@@ -397,7 +467,7 @@ export function LocationPicker({
             <p className="text-xs font-bold text-espresso/75 truncate">
               {hasCoords
                 ? `${value.latitude?.toFixed(5)}, ${value.longitude?.toFixed(5)}`
-                : 'Belum ada titik dipilih'}
+                : 'Geser peta untuk memilih titik'}
             </p>
             <StickerButton
               type="button"
