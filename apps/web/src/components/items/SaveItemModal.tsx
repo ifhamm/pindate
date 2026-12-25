@@ -42,9 +42,9 @@ interface SaveItemModalProps {
 }
 
 const STATUS_OPTIONS = [
-  { id: 'wishlist' as const, label: 'Wishlist', activeClass: 'text-[#C94568]' },
-  { id: 'planned' as const, label: 'Rencana', activeClass: 'text-[#B86A14]' },
-  { id: 'done' as const, label: 'Selesai', activeClass: 'text-[#2B7A50]' },
+  { id: 'wishlist' as const, label: 'Wishlist', activeClass: 'text-[#D94B69]' },
+  { id: 'planned' as const, label: 'Rencana', activeClass: 'text-[#C47318]' },
+  { id: 'done' as const, label: 'Selesai', activeClass: 'text-[#2F7D57]' },
 ];
 
 export function SaveItemModal({
@@ -126,8 +126,8 @@ export function SaveItemModal({
         if (!ai.fallback) {
           setAiNotice(
             ai.place
-              ? `✨ AI mengisi deskripsi, kategori & pin lokasi (${ai.place.place_name})!`
-              : '✨ AI merapikan judul, deskripsi & kategori!'
+              ? `AI mengisi deskripsi, kategori & pin lokasi (${ai.place.place_name})!`
+              : 'AI merapikan judul, deskripsi & kategori!'
           );
         } else if (!silent) {
           setAiNotice(
@@ -303,10 +303,10 @@ export function SaveItemModal({
     <StickerButton
       type="submit"
       form="save-item-form"
-      variant="plush"
+      variant="tactile"
       size="lg"
       loading={submitting}
-      className="w-full rounded-2xl py-3.5"
+      className="w-full rounded-xl py-3"
     >
       {status === 'done' ? 'Simpan sebagai Selesai' : 'Simpan Item'}
     </StickerButton>
@@ -321,21 +321,21 @@ export function SaveItemModal({
     >
       <form id="save-item-form" onSubmit={handleSubmit} className="space-y-5">
         {initialNotice ? (
-          <div className="rounded-2xl bg-[#FFF3E0] px-4 py-3 text-xs font-medium text-[#B86A14]">
+          <div className="rounded-xl bg-[#FFF5E6] px-3.5 py-2.5 text-xs font-medium text-[#C47318]">
             {initialNotice}
           </div>
         ) : null}
 
         {error ? (
-          <div className="rounded-2xl bg-[#FFF0F5] px-4 py-3 text-xs font-semibold text-[#B83258] flex items-start gap-2">
+          <div className="rounded-xl bg-[#FFF0F4] px-3.5 py-2.5 text-xs font-semibold text-[#C8405D] flex items-start gap-2">
             <WarningCircle size={16} weight="duotone" className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         ) : null}
 
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-[#6E505A] flex items-center gap-1.5">
-            <LinkSimple size={14} weight="duotone" className="text-[#F26A8D]" />
+          <label className="text-[11.5px] font-semibold text-[#7E686C] flex items-center gap-1.5">
+            <LinkSimple size={14} weight="duotone" className="text-[#E85D7A]" />
             Link TikTok / Instagram
           </label>
           <div className="flex gap-2">
@@ -368,8 +368,8 @@ export function SaveItemModal({
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl bg-[#FFF7FA] p-3">
-          <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-white">
+        <div className="flex items-center gap-3 py-3 border-y border-[#EFE6E2]">
+          <div className="h-[68px] w-[68px] shrink-0 overflow-hidden rounded-[10px] bg-[#F9F5F2] ring-1 ring-[#2D1F22]/5">
             <ItemThumbnail
               thumbnailUrl={thumbnailUrl}
               sourceUrl={canonicalUrl ?? urlInput}
@@ -389,7 +389,7 @@ export function SaveItemModal({
               )}
               {platform === 'instagram' ? 'Instagram' : 'TikTok'}
             </StickerBadge>
-            <p className="text-xs text-[#6E505A] leading-snug">
+            <p className="text-xs text-[#6E5B5F] leading-snug">
               {resolving
                 ? 'Sedang mengambil detail tautan...'
                 : usedFallback
@@ -403,7 +403,9 @@ export function SaveItemModal({
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <label className="text-xs font-semibold text-[#6E505A]">Judul</label>
+            <label className="text-[11.5px] font-semibold text-[#7E686C]">
+              Judul
+            </label>
             <button
               type="button"
               disabled={enriching || (!title.trim() && !notes.trim())}
@@ -418,7 +420,7 @@ export function SaveItemModal({
                   false
                 )
               }
-              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-full bg-[#FFE2EB] px-3 py-1 text-xs font-medium text-[#B83258] hover:bg-[#FFD4E2] transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-full bg-[#FFF0F4] px-3 py-1 text-xs font-semibold text-[#C8405D] hover:bg-[#FFE3EB] transition-colors cursor-pointer disabled:opacity-50"
             >
               <Sparkle size={12} weight="fill" />
               {enriching ? 'AI bekerja...' : 'Isi Deskripsi & Peta (AI)'}
@@ -433,14 +435,14 @@ export function SaveItemModal({
             required
           />
           {aiNotice ? (
-            <p className="rounded-xl bg-[#E6F5EC] px-3 py-2 text-xs font-medium text-[#2B7A50]">
+            <p className="rounded-xl bg-[#EAF7F0] px-3 py-2 text-xs font-medium text-[#2F7D57]">
               {aiNotice}
             </p>
           ) : null}
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-[#6E505A]">
+          <label className="text-[11.5px] font-semibold text-[#7E686C]">
             Deskripsi / Catatan (opsional)
           </label>
           <textarea
@@ -448,12 +450,12 @@ export function SaveItemModal({
             placeholder="Ringkasan tempat, menu wajib coba, atau catatan..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full rounded-2xl border border-[#F3DCE4] bg-[#FFF7FA] px-4 py-3 text-sm text-[#3A232B] placeholder:text-[#8A6A74]/70 focus:bg-white focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
+            className="w-full rounded-xl border border-[#EFE6E2] bg-[#F9F5F2] px-3.5 py-2.5 text-sm text-[#2D1F22] placeholder:text-[#7E686C]/70 focus:bg-white focus:border-[#E85D7A] focus:ring-2 focus:ring-[#E85D7A]/15 outline-none transition"
           />
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-[#6E505A]">
+          <label className="text-[11.5px] font-semibold text-[#7E686C]">
             Kreator (opsional)
           </label>
           <StickerInput
@@ -465,37 +467,41 @@ export function SaveItemModal({
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-[#6E505A]">Kategori</label>
+          <label className="text-[11.5px] font-semibold text-[#7E686C]">
+            Kategori
+          </label>
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setCategory(cat.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs whitespace-nowrap cursor-pointer transition-colors ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
                   category === cat.id
-                    ? 'bg-[#FFE2EB] text-[#B83258] ring-1 ring-[#F26A8D]/40 font-semibold'
-                    : 'bg-[#FFF7FA] border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
+                    ? 'bg-[#2D1F22] text-white'
+                    : 'bg-[#F9F5F2] border border-[#EFE6E2] text-[#6E5B5F] hover:border-[#E85D7A]/40'
                 }`}
               >
-                {cat.emoji} {cat.label}
+                {cat.label}
               </button>
             ))}
           </div>
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-[#6E505A]">Status Awal</label>
-          <div className="grid grid-cols-3 gap-1 rounded-full bg-[#FDEBF1] p-1">
+          <label className="text-[11.5px] font-semibold text-[#7E686C]">
+            Status Awal
+          </label>
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#F7F1EE] p-1">
             {STATUS_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => setStatus(opt.id)}
-                className={`rounded-full py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
+                className={`rounded-lg py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
                   status === opt.id
-                    ? `bg-white shadow-soft-sm font-semibold ${opt.activeClass}`
-                    : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
+                    ? `bg-white shadow-paper-sm font-semibold ${opt.activeClass}`
+                    : 'text-[#8F7B7F] font-medium hover:text-[#2D1F22]'
                 }`}
               >
                 {opt.label}
@@ -505,26 +511,26 @@ export function SaveItemModal({
         </div>
 
         {status === 'planned' ? (
-          <div className="space-y-2 rounded-2xl bg-[#FFF7FA] p-4">
-            <label className="text-xs font-semibold text-[#6E505A]">
+          <div className="border-t border-[#EFE6E2] pt-5 space-y-2">
+            <label className="text-[11.5px] font-semibold text-[#7E686C]">
               Tanggal Rencana
             </label>
             <input
               type="date"
               value={plannedDate}
               onChange={(e) => setPlannedDate(e.target.value)}
-              className="w-full rounded-xl border border-[#F3DCE4] bg-white px-3.5 py-2.5 text-sm font-medium text-[#3A232B] focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
+              className="w-full rounded-xl border border-[#EFE6E2] bg-[#F9F5F2] px-3.5 py-2.5 text-sm font-medium text-[#2D1F22] focus:bg-white focus:border-[#E85D7A] focus:ring-2 focus:ring-[#E85D7A]/15 outline-none transition"
             />
           </div>
         ) : null}
 
         {status === 'done' ? (
-          <div className="space-y-3 rounded-2xl bg-[#FFF7FA] p-4">
+          <div className="border-t border-[#EFE6E2] pt-5 space-y-3">
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-[#6E505A]">
+              <label className="text-[11.5px] font-semibold text-[#7E686C]">
                 Rating Kamu (1–5 bintang)
               </label>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
@@ -538,8 +544,8 @@ export function SaveItemModal({
                       weight="fill"
                       className={
                         star <= (rating ?? 0)
-                          ? 'text-[#F6B24C]'
-                          : 'text-[#ECD8DF]'
+                          ? 'text-[#F2AE30]'
+                          : 'text-[#E8DFDC]'
                       }
                     />
                   </button>
@@ -547,7 +553,7 @@ export function SaveItemModal({
               </div>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#6E505A]">
+              <label className="text-[11.5px] font-semibold text-[#7E686C]">
                 Ulasan Singkat Kamu
               </label>
               <textarea
@@ -556,7 +562,7 @@ export function SaveItemModal({
                 value={review}
                 onChange={(e) => setReview(e.target.value)}
                 maxLength={1000}
-                className="w-full rounded-xl border border-[#F3DCE4] bg-white px-3.5 py-2.5 text-sm text-[#3A232B] placeholder:text-[#8A6A74]/70 focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
+                className="w-full rounded-xl border border-[#EFE6E2] bg-[#F9F5F2] px-3.5 py-2.5 text-sm text-[#2D1F22] placeholder:text-[#7E686C]/70 focus:bg-white focus:border-[#E85D7A] focus:ring-2 focus:ring-[#E85D7A]/15 outline-none transition"
               />
             </div>
           </div>

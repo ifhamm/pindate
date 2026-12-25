@@ -29,9 +29,9 @@ const LazyItineraryView = lazy(
 
 function LoadingScreen({ label }: { label: string }) {
   return (
-    <main className="min-h-dvh bg-[#FFF5F8] flex flex-col items-center justify-center gap-3 px-6">
-      <CircleNotch size={36} weight="bold" className="text-[#F26A8D] animate-spin" />
-      <p className="font-display text-sm font-medium text-[#8A6A74]">
+    <main className="min-h-dvh stationery-canvas flex flex-col items-center justify-center gap-3 px-6">
+      <CircleNotch size={34} weight="bold" className="text-[#E85D7A] animate-spin" />
+      <p className="text-sm font-semibold text-[#7E686C]">
         {label}
       </p>
     </main>
@@ -40,8 +40,8 @@ function LoadingScreen({ label }: { label: string }) {
 
 function TabFallback() {
   return (
-    <div className="h-56 rounded-[22px] border border-[#F3DCE4] bg-white shadow-soft flex items-center justify-center">
-      <CircleNotch size={28} weight="bold" className="text-[#F26A8D] animate-spin" />
+    <div className="h-56 rounded-[18px] border border-[#EFE6E2] bg-white shadow-paper flex items-center justify-center">
+      <CircleNotch size={28} weight="bold" className="text-[#E85D7A] animate-spin" />
     </div>
   );
 }
@@ -220,6 +220,10 @@ function AuthenticatedApp() {
           geoLoading={geo.loading}
           geoError={geo.error}
           onRequestLocation={geo.requestLocation}
+          onSelectItem={(item) => {
+            setDetailStatusOverride(null);
+            setSelectedItem(item);
+          }}
           onPlanItem={(item) => {
             setDetailStatusOverride('planned');
             setSelectedItem(item);
@@ -277,8 +281,11 @@ function AuthenticatedApp() {
       >
         <div className="space-y-4">
           {quickItinItem ? (
-            <p className="text-xs text-[#8A6A74]">
-              Item: <span className="font-semibold text-[#3A232B]">{quickItinItem.title}</span>
+            <p className="text-xs text-[#7E686C]">
+              Item:{' '}
+              <span className="font-semibold text-[#2D1F22]">
+                {quickItinItem.title}
+              </span>
             </p>
           ) : null}
 
@@ -300,8 +307,8 @@ function AuthenticatedApp() {
             </div>
           ) : null}
 
-          <div className="pt-3 border-t border-[#F5E6EC] space-y-2">
-            <p className="text-xs font-medium text-[#8A6A74]">
+          <div className="pt-3 border-t border-[#EFE6E2] space-y-2">
+            <p className="text-xs font-medium text-[#7E686C]">
               Atau buat Itinerary baru:
             </p>
             <div className="flex gap-2">
@@ -313,7 +320,7 @@ function AuthenticatedApp() {
               />
               <StickerButton
                 type="button"
-                variant="plush"
+                variant="tactile"
                 size="md"
                 loading={quickItinSaving}
                 onClick={() => void handleQuickCreateAndAssign()}

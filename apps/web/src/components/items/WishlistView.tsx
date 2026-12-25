@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Shuffle, WarningCircle } from '@phosphor-icons/react';
+import { BookmarkSimple, WarningCircle } from '@phosphor-icons/react';
 import {
   CATEGORIES,
   type ItemCategory,
@@ -9,7 +9,6 @@ import {
 } from '../../types.ts';
 import { StickerButton, StickerCard } from '../ui/StickerPrimitives.tsx';
 import { ItemCard } from './ItemCard.tsx';
-import { RandomizerModal } from './RandomizerModal.tsx';
 
 type StatusFilter = 'all' | ItemStatus;
 type CategoryFilter = 'all' | ItemCategory;
@@ -20,7 +19,7 @@ interface WishlistViewProps {
   loading: boolean;
   error: string | null;
   onSelectItem: (item: WishlistItem) => void;
-  onPlanItem: (item: WishlistItem) => void;
+  onPlanItem?: (item: WishlistItem) => void;
   onPasteClick: () => void;
 }
 
@@ -30,12 +29,11 @@ export function WishlistView({
   loading,
   error,
   onSelectItem,
-  onPlanItem,
+  onPlanItem: _onPlanItem,
   onPasteClick,
 }: WishlistViewProps) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
-  const [randomizerOpen, setRandomizerOpen] = useState(false);
 
   const counts = useMemo(() => {
     const result = { all: items.length, wishlist: 0, planned: 0, done: 0 };
@@ -53,40 +51,13 @@ export function WishlistView({
     });
   }, [categoryFilter, items, statusFilter]);
 
-  const randomizerCandidates = useMemo(() => {
-    return items.filter((item) => {
-      if (item.status !== 'wishlist') return false;
-      if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
-      return true;
-    });
-  }, [categoryFilter, items]);
-
   return (
-    <div className="space-y-4">
-      <button
-        type="button"
-        onClick={() => setRandomizerOpen(true)}
-        className="w-full btn-plush rounded-2xl py-3.5 px-4 flex items-center justify-between gap-3 cursor-pointer text-left"
+    <div className="space-y-3.5">
+      <div
+        role="tablist"
+        aria-label="Filter status"
+        className="flex items-center border-b border-[#EFE6E2]"
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white">
-            <Shuffle size={18} weight="bold" />
-          </span>
-          <div className="min-w-0">
-            <p className="font-display text-[15px] font-semibold text-white leading-tight truncate">
-              Bingung mau ke mana?
-            </p>
-            <p className="text-[11px] font-medium text-white/85 truncate">
-              Ketuk buat acak ide kencan hari ini
-            </p>
-          </div>
-        </div>
-        <span className="shrink-0 whitespace-nowrap rounded-full bg-white/20 px-2.5 py-1 font-display text-xs font-semibold text-white">
-          Acak ({randomizerCandidates.length})
-        </span>
-      </button>
-
-      <div className="grid grid-cols-4 gap-1 rounded-full bg-[#FDEBF1] p-1">
         {(
           [
             { id: 'all', label: 'Semua', count: counts.all },
@@ -94,31 +65,49 @@ export function WishlistView({
             { id: 'planned', label: 'Plan', count: counts.planned },
             { id: 'done', label: 'Done', count: counts.done },
           ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setStatusFilter(tab.id)}
-            className={`rounded-full py-1.5 text-xs whitespace-nowrap cursor-pointer transition-all ${
-              statusFilter === tab.id
-                ? 'bg-white text-[#3A232B] font-semibold shadow-soft-sm'
-                : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
-            }`}
-          >
-            {tab.label} <span className="opacity-65">{tab.count}</span>
-          </button>
-        ))}
+        ).map((tab) => {
+          const isActive = statusFilter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setStatusFilter(tab.id)}
+              className={`relative flex-1 py-2.5 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
+                isActive
+                  ? 'text-[#2D1F22] font-semibold'
+                  : 'text-[#8F7B7F] font-medium hover:text-[#2D1F22]'
+              }`}
+            >
+              {tab.label}{' '}
+              <span
+                className={`tabular-nums text-[11.5px] ${
+                  isActive ? 'text-[#E85D7A] font-semibold' : 'text-[#8F7B7F]/75'
+                }`}
+              >
+                {tab.count}
+              </span>
+              {isActive ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-[#E85D7A]"
+                />
+              ) : null}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="-mx-4 px-4 overflow-x-auto no-scrollbar pb-0.5">
+      <div className="-mx-4 px-4 overflow-x-auto no-scrollbar">
         <div className="flex gap-2 w-max">
           <button
             type="button"
             onClick={() => setCategoryFilter('all')}
-            className={`rounded-full px-3.5 py-1.5 text-xs cursor-pointer whitespace-nowrap transition-colors ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
               categoryFilter === 'all'
-                ? 'bg-[#3A232B] text-white font-semibold'
-                : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
+                ? 'bg-[#2D1F22] text-white'
+                : 'bg-white/90 border border-[#EFE6E2] text-[#6E5B5F] hover:border-[#E85D7A]/40'
             }`}
           >
             Semua
@@ -128,72 +117,75 @@ export function WishlistView({
               key={cat.id}
               type="button"
               onClick={() => setCategoryFilter(cat.id)}
-              className={`rounded-full px-3.5 py-1.5 text-xs cursor-pointer whitespace-nowrap transition-colors ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
                 categoryFilter === cat.id
-                  ? 'bg-[#3A232B] text-white font-semibold'
-                  : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
+                  ? 'bg-[#2D1F22] text-white'
+                  : 'bg-white/90 border border-[#EFE6E2] text-[#6E5B5F] hover:border-[#E85D7A]/40'
               }`}
             >
-              {cat.emoji} {cat.label}
+              {cat.label}
             </button>
           ))}
         </div>
       </div>
 
       {error ? (
-        <StickerCard tone="pink" className="p-4 flex items-center gap-2 text-xs font-semibold text-[#B83258]">
+        <StickerCard
+          tone="pink"
+          className="p-4 flex items-center gap-2 text-xs font-semibold text-[#C8405D]"
+        >
           <WarningCircle size={18} weight="duotone" className="shrink-0" />
           <span>{error}</span>
         </StickerCard>
       ) : null}
 
       {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((n) => (
+        <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 pt-2 pb-2">
+          {[1, 2, 3, 4].map((n) => (
             <div
               key={n}
-              className="h-[116px] rounded-[22px] border border-[#F3DCE4] bg-white animate-pulse"
-            />
+              className="rounded-[14px] border border-[#EFE6E2] bg-white p-2 pb-3 shadow-paper animate-pulse space-y-2.5"
+            >
+              <div className="aspect-[4/3] w-full rounded-[9px] bg-[#F9F5F2]" />
+              <div className="space-y-1.5 px-0.5">
+                <div className="h-3.5 w-4/5 rounded bg-[#F9F5F2]" />
+                <div className="h-2.5 w-1/2 rounded bg-[#F9F5F2]" />
+              </div>
+            </div>
           ))}
         </div>
       ) : filteredItems.length === 0 ? (
-        <StickerCard className="p-6 text-center space-y-3">
-          <p className="text-3xl" aria-hidden="true">
-            📌
-          </p>
-          <h2 className="font-display text-lg font-semibold text-[#3A232B]">
+        <StickerCard className="p-6 text-center space-y-3 mt-2">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF0F4] text-[#E85D7A]">
+            <BookmarkSimple size={24} weight="duotone" />
+          </div>
+          <h2 className="text-[17px] font-bold tracking-[-0.025em] text-[#2D1F22]">
             {items.length === 0 ? 'Space ini masih kosong' : 'Belum ada item yang cocok'}
           </h2>
-          <p className="text-sm text-[#8A6A74] leading-relaxed">
+          <p className="text-sm text-[#7E686C] leading-relaxed">
             {items.length === 0
               ? 'Salin link video TikTok atau Reels/Post Instagram lalu tekan tombol + di bawah.'
               : 'Coba ganti filter status atau kategori untuk melihat item lainnya.'}
           </p>
           {items.length === 0 ? (
-            <StickerButton type="button" variant="plush" size="md" onClick={onPasteClick}>
+            <StickerButton type="button" variant="tactile" size="md" onClick={onPasteClick}>
               + Tempel Link Pertama
             </StickerButton>
           ) : null}
         </StickerCard>
       ) : (
-        <div className="space-y-3">
-          {filteredItems.map((item) => (
+        <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 pt-2 pb-2">
+          {filteredItems.map((item, idx) => (
             <ItemCard
               key={item.id}
               item={item}
+              index={idx}
               reviews={reviewsByItemId[item.id] ?? []}
               onSelect={onSelectItem}
             />
           ))}
         </div>
       )}
-
-      <RandomizerModal
-        open={randomizerOpen}
-        candidates={randomizerCandidates}
-        onClose={() => setRandomizerOpen(false)}
-        onPlanItem={onPlanItem}
-      />
     </div>
   );
 }

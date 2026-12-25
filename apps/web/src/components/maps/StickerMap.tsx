@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { CircleNotch } from '@phosphor-icons/react';
+import { CircleNotch, WarningCircle } from '@phosphor-icons/react';
 import type { Coordinates } from '../../lib/geo.ts';
+
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 export interface StickerMapMarker {
   id: string;
@@ -44,26 +47,219 @@ const INDONESIA_MAX_BOUNDS: [[number, number], [number, number]] = [
 ];
 const ROUTE_SOURCE_ID = 'pindate-route-source';
 const ROUTE_LAYER_ID = 'pindate-route-layer';
+const GREEN_LANDUSE_LAYER_ID = 'pindate-landuse-green';
+const BUILDINGS_3D_LAYER_ID = 'pindate-buildings-3d';
 
 const MAP_STYLES = {
-  cozy: 'https://tiles.openfreemap.org/styles/liberty',
-  bright: 'https://tiles.openfreemap.org/styles/bright',
+  pastel: 'https://tiles.openfreemap.org/styles/positron',
+  detail: 'https://tiles.openfreemap.org/styles/liberty',
 } as const;
 
 type MapTheme = keyof typeof MAP_STYLES;
 
-function applySakuraPalette(map: maplibregl.Map) {
-  const style = map.getStyle();
-  if (!style?.layers) return;
+const HIDDEN_SHIELD_LAYERS = [
+  'highway-shield-non-us',
+  'highway-shield-us-interstate',
+  'road_shield_us',
+];
 
-  for (const layer of style.layers) {
-    const id = layer.id.toLowerCase();
+function safeSetPaint(
+  map: maplibregl.Map,
+  layerId: string,
+  property: Parameters<maplibregl.Map['setPaintProperty']>[1],
+  value: Parameters<maplibregl.Map['setPaintProperty']>[2]
+) {
+  if (!map.getLayer(layerId)) return;
+  try {
+    map.setPaintProperty(layerId, property, value);
+  } catch {
+    // Abaikan jika tipe layer atau ekspresi tidak mendukung nilai ini.
+  }
+}
+
+function safeSetLayout(
+  map: maplibregl.Map,
+  layerId: string,
+  property: Parameters<maplibregl.Map['setLayoutProperty']>[1],
+  value: Parameters<maplibregl.Map['setLayoutProperty']>[2]
+) {
+  if (!map.getLayer(layerId)) return;
+  try {
+    map.setLayoutProperty(layerId, property, value);
+  } catch {
+    // Abaikan jika properti layout tidak didukung.
+  }
+}
+
+function syncBuildings3DLayer(map: maplibregl.Map, enabled: boolean) {
+  if (!map.getSource('openmaptiles')) return;
+
+  if (!map.getLayer(BUILDINGS_3D_LAYER_ID)) {
+    const labelLayerId = map
+      .getStyle()
+      ?.layers?.find(
+        (l) => l.type === 'symbol' && (l.layout as Record<string, unknown> | undefined)?.['text-field']
+      )?.id;
+
     try {
+      map.addLayer(
+        {
+          id: BUILDINGS_3D_LAYER_ID,
+          type: 'fill-extrusion',
+          source: 'openmaptiles',
+          'source-layer': 'building',
+          minzoom: 14,
+          layout: {
+            visibility: enabled ? 'visible' : 'none',
+          },
+          paint: {
+            'fill-extrusion-color': '#EAE5DF',
+            'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8],
+            'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+            'fill-extrusion-opacity': 0.85,
+          },
+        },
+        labelLayerId
+      );
+    } catch {
+      // Abaikan jika source layer tidak tersedia.
+    }
+    return;
+  }
+
+  safeSetLayout(
+    map,
+    BUILDINGS_3D_LAYER_ID,
+    'visibility',
+    enabled ? 'visible' : 'none'
+  );
+}
+
+function applyCutePastelPalette(map: maplibregl.Map, enable3D: boolean) {
+  // Sembunyikan perisai jalan AS agar bersih & bebas peringatan style
+  for (const id of HIDDEN_SHIELD_LAYERS) {
+    safeSetLayout(map, id, 'visibility', 'none');
+  }
+
+  // Warna tanah & area hijau
+  safeSetPaint(map, 'background', 'background-color', '#F4F3EF');
+  safeSetPaint(map, 'landuse_residential', 'fill-color', '#F7F5F1');
+  safeSetPaint(map, 'park', 'fill-color', '#DCEDD6');
+  safeSetPaint(map, 'landcover_wood', 'fill-color', '#D2E7CB');
+
+  // Layer area hijau tambahan agar taman & lapangan Jakarta tampil mint pastel
+  if (map.getSource('openmaptiles') && !map.getLayer(GREEN_LANDUSE_LAYER_ID)) {
+    const beforeId = map.getLayer('water')
+      ? 'water'
+      : map.getLayer('building')
+        ? 'building'
+        : undefined;
+    try {
+      map.addLayer(
+        {
+          id: GREEN_LANDUSE_LAYER_ID,
+          type: 'fill',
+          source: 'openmaptiles',
+          'source-layer': 'landuse',
+          filter: [
+            'in',
+            'class',
+            'park',
+            'grass',
+            'cemetery',
+            'stadium',
+            'pitch',
+            'playground',
+            'recreation_ground',
+          ],
+          paint: {
+            'fill-color': '#DCEDD6',
+            'fill-opacity': 0.9,
+          },
+        },
+        beforeId
+      );
+    } catch {
+      // Abaikan jika style belum memiliki source openmaptiles.
+    }
+  }
+
+  // Perairan biru pastel lembut
+  safeSetPaint(map, 'water', 'fill-color', '#C5E3FA');
+  safeSetPaint(map, 'waterway', 'line-color', '#C5E3FA');
+
+  // Bangunan 2D krem hangat lembut
+  safeSetPaint(map, 'building', 'fill-color', '#EAE5DF');
+  safeSetPaint(map, 'building', 'fill-outline-color', '#DFD9D1');
+
+  // Jalan putih bersih dengan casing abu-krem lembut ala trafik.live
+  for (const id of [
+    'highway_minor',
+    'highway_major_inner',
+    'highway_motorway_inner',
+    'highway_motorway_bridge_inner',
+    'tunnel_motorway_inner',
+  ]) {
+    safeSetPaint(map, id, 'line-color', '#FFFFFF');
+  }
+
+  for (const id of ['highway_major_casing', 'tunnel_motorway_casing']) {
+    safeSetPaint(map, id, 'line-color', '#DCD7D0');
+  }
+
+  for (const id of [
+    'highway_motorway_casing',
+    'highway_motorway_bridge_casing',
+  ]) {
+    safeSetPaint(map, id, 'line-color', '#CBC5BD');
+  }
+
+  for (const id of [
+    'highway_major_subtle',
+    'highway_motorway_subtle',
+    'highway_path',
+  ]) {
+    safeSetPaint(map, id, 'line-color', '#E5E0D8');
+  }
+
+  for (const id of ['railway', 'railway_transit', 'railway_service']) {
+    safeSetPaint(map, id, 'line-color', '#D6D0C9');
+  }
+
+  // Label bersih & terbaca lembut
+  const style = map.getStyle();
+  if (style?.layers) {
+    for (const layer of style.layers) {
+      if (layer.type !== 'symbol') continue;
+      if (layer.id.startsWith('highway-name-')) {
+        safeSetPaint(map, layer.id, 'text-color', '#6E6367');
+        safeSetPaint(map, layer.id, 'text-halo-color', '#FFFFFF');
+        safeSetPaint(map, layer.id, 'text-halo-width', 1.5);
+      } else if (layer.id.startsWith('label_')) {
+        safeSetPaint(map, layer.id, 'text-color', '#4E4347');
+        safeSetPaint(map, layer.id, 'text-halo-color', '#FFFFFF');
+        safeSetPaint(map, layer.id, 'text-halo-width', 1.5);
+      }
+    }
+  }
+
+  syncBuildings3DLayer(map, enable3D);
+}
+
+function applyDetailPalette(map: maplibregl.Map, enable3D: boolean) {
+  for (const id of HIDDEN_SHIELD_LAYERS) {
+    safeSetLayout(map, id, 'visibility', 'none');
+  }
+
+  const style = map.getStyle();
+  if (style?.layers) {
+    for (const layer of style.layers) {
+      const id = layer.id.toLowerCase();
       if (layer.type === 'background') {
-        map.setPaintProperty(layer.id, 'background-color', '#FFF5F8');
+        safeSetPaint(map, layer.id, 'background-color', '#FDFBF7');
       } else if (layer.type === 'fill') {
         if (id.includes('water')) {
-          map.setPaintProperty(layer.id, 'fill-color', '#D2E8FA');
+          safeSetPaint(map, layer.id, 'fill-color', '#C5E3FA');
         } else if (
           id.includes('park') ||
           id.includes('grass') ||
@@ -71,23 +267,23 @@ function applySakuraPalette(map: maplibregl.Map) {
           id.includes('green') ||
           id.includes('meadow')
         ) {
-          map.setPaintProperty(layer.id, 'fill-color', '#DDF0DE');
+          safeSetPaint(map, layer.id, 'fill-color', '#DCEDD6');
         } else if (id.includes('building')) {
-          map.setPaintProperty(layer.id, 'fill-color', '#F7EAEF');
+          safeSetPaint(map, layer.id, 'fill-color', '#F0E9E4');
         }
       }
-    } catch {
-      // Abaikan layer dengan ekspresi paint yang tidak menerima nilai hex statis.
     }
   }
+
+  syncBuildings3DLayer(map, enable3D);
 }
 
 function createMarkerElement(marker: StickerMapMarker): HTMLDivElement {
-  const bg = marker.bgHex ?? '#FFE2EB';
+  const bg = marker.bgHex ?? '#FFF0F4';
   const size = marker.selected ? 42 : 34;
   const shadow = marker.selected
-    ? '0 0 0 4px rgba(242, 106, 141, 0.28), 0 6px 14px rgba(58, 35, 43, 0.2)'
-    : '0 4px 12px rgba(58, 35, 43, 0.2)';
+    ? '0 0 0 4px rgba(232, 93, 122, 0.28), 0 6px 14px rgba(45, 31, 34, 0.18)'
+    : '0 4px 12px rgba(45, 31, 34, 0.18)';
   const scale = marker.selected ? 'scale(1.08)' : 'scale(1)';
 
   const el = document.createElement('div');
@@ -107,10 +303,10 @@ function createMarkerElement(marker: StickerMapMarker): HTMLDivElement {
   if (marker.number !== undefined) {
     const span = document.createElement('span');
     span.textContent = String(marker.number);
-    span.style.fontFamily = 'Fredoka, sans-serif';
-    span.style.fontWeight = '600';
-    span.style.fontSize = '14px';
-    span.style.color = '#3A232B';
+    span.style.fontFamily = '"Plus Jakarta Sans", sans-serif';
+    span.style.fontWeight = '700';
+    span.style.fontSize = '13px';
+    span.style.color = '#2D1F22';
     el.appendChild(span);
   } else {
     const span = document.createElement('span');
@@ -136,7 +332,7 @@ function createUserElement(): HTMLDivElement {
   halo.style.position = 'absolute';
   halo.style.inset = '-6px';
   halo.style.borderRadius = '9999px';
-  halo.style.background = 'rgba(242, 106, 141, 0.28)';
+  halo.style.background = 'rgba(232, 93, 122, 0.25)';
 
   const dot = document.createElement('div');
   dot.style.position = 'relative';
@@ -144,9 +340,9 @@ function createUserElement(): HTMLDivElement {
   dot.style.width = '14px';
   dot.style.height = '14px';
   dot.style.borderRadius = '9999px';
-  dot.style.background = '#F26A8D';
+  dot.style.background = '#E85D7A';
   dot.style.border = '2.5px solid #FFFFFF';
-  dot.style.boxShadow = '0 2px 8px rgba(242, 106, 141, 0.45)';
+  dot.style.boxShadow = '0 2px 8px rgba(232, 93, 122, 0.45)';
 
   outer.appendChild(halo);
   outer.appendChild(dot);
@@ -192,7 +388,7 @@ function syncRouteLayer(map: maplibregl.Map, routePoints?: Coordinates[]) {
         'line-cap': 'round',
       },
       paint: {
-        'line-color': '#F26A8D',
+        'line-color': '#E85D7A',
         'line-width': 3.5,
         'line-dasharray': [2, 2],
         'line-opacity': 0.85,
@@ -224,9 +420,18 @@ export function StickerMap({
   const routePointsRef = useRef(routePoints);
   routePointsRef.current = routePoints;
 
-  const [theme, setTheme] = useState<MapTheme>('cozy');
+  const [theme, setTheme] = useState<MapTheme>('pastel');
+  const [enable3D, setEnable3D] = useState(false);
   const [mapLoading, setMapLoading] = useState(true);
+  const [mapError, setMapError] = useState<string | null>(null);
   const [isMoving, setIsMoving] = useState(false);
+
+  const appliedThemeRef = useRef<MapTheme>(theme);
+  const themeRef = useRef<MapTheme>(theme);
+  themeRef.current = theme;
+
+  const enable3DRef = useRef<boolean>(enable3D);
+  enable3DRef.current = enable3D;
 
   const onSelectMarkerRef = useRef(onSelectMarker);
   const onMapClickRef = useRef(onMapClick);
@@ -242,6 +447,7 @@ export function StickerMap({
 
   const focusLat = focusCoords?.latitude ?? null;
   const focusLng = focusCoords?.longitude ?? null;
+  const isCenterPinActive = Boolean(centerPin?.active);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -252,14 +458,18 @@ export function StickerMap({
         ? [focusLng, focusLat]
         : DEFAULT_CENTER;
 
+    appliedThemeRef.current = themeRef.current;
+    setMapLoading(true);
+    setMapError(null);
+
     const map = new maplibregl.Map({
       container,
-      style: MAP_STYLES[theme],
+      style: MAP_STYLES[themeRef.current],
       center: initialCenter,
       zoom: focusLat !== null && focusLng !== null ? 15 : 12.2,
       minZoom: 4.5,
       maxBounds: INDONESIA_MAX_BOUNDS,
-      maxPitch: 0,
+      maxPitch: centerPinActiveRef.current ? 0 : 55,
       attributionControl: { compact: true },
     });
 
@@ -269,13 +479,41 @@ export function StickerMap({
     );
 
     const handleStyleLoad = () => {
-      applySakuraPalette(map);
+      const shouldShow3D = enable3DRef.current && !centerPinActiveRef.current;
+      if (themeRef.current === 'pastel') {
+        applyCutePastelPalette(map, shouldShow3D);
+      } else {
+        applyDetailPalette(map, shouldShow3D);
+      }
       syncRouteLayer(map, routePointsRef.current);
+      setMapError(null);
       setMapLoading(false);
     };
 
     map.on('style.load', handleStyleLoad);
-    map.on('load', () => setMapLoading(false));
+    map.on('load', () => {
+      setMapError(null);
+      setMapLoading(false);
+    });
+    map.on('idle', () => {
+      setMapLoading(false);
+    });
+    map.on('error', (event) => {
+      const msg =
+        event?.error instanceof Error
+          ? event.error.message
+          : typeof event?.error === 'string'
+            ? event.error
+            : 'Gagal memuat peta.';
+      if (
+        msg.toLowerCase().includes('worker') ||
+        msg.toLowerCase().includes('failed to fetch') ||
+        msg.toLowerCase().includes('network')
+      ) {
+        setMapError('Peta gagal dimuat. Periksa koneksi internet lalu coba lagi.');
+        setMapLoading(false);
+      }
+    });
 
     map.on('movestart', () => {
       if (centerPinActiveRef.current) setIsMoving(true);
@@ -306,7 +544,7 @@ export function StickerMap({
 
     mapRef.current = map;
 
-    const failSafe = window.setTimeout(() => setMapLoading(false), 3500);
+    const failSafe = window.setTimeout(() => setMapLoading(false), 4500);
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(() => {
@@ -329,18 +567,38 @@ export function StickerMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Ganti style (Cozy / Terang)
-  const firstThemeRef = useRef(true);
+  // Pastikan maxPitch & 3D reset ke top-down saat mode centerPin aktif
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    if (firstThemeRef.current) {
-      firstThemeRef.current = false;
-      return;
+    map.setMaxPitch(isCenterPinActive ? 0 : 55);
+    if (isCenterPinActive) {
+      if (map.getPitch() !== 0) map.easeTo({ pitch: 0, duration: 200 });
+      if (map.isStyleLoaded()) syncBuildings3DLayer(map, false);
+    } else if (map.isStyleLoaded()) {
+      syncBuildings3DLayer(map, enable3D);
     }
+  }, [enable3D, isCenterPinActive]);
+
+  // Ganti style (Pastel / Detail) — aman terhadap React 19 StrictMode
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || theme === appliedThemeRef.current) return;
+    appliedThemeRef.current = theme;
     setMapLoading(true);
+    setMapError(null);
     map.setStyle(MAP_STYLES[theme]);
   }, [theme]);
+
+  // Toggle bangunan 3D pastel
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || isCenterPinActive) return;
+    if (map.isStyleLoaded()) {
+      syncBuildings3DLayer(map, enable3D);
+    }
+    map.easeTo({ pitch: enable3D ? 45 : 0, duration: 450 });
+  }, [enable3D, isCenterPinActive]);
 
   // Sinkronisasi marker pin stiker
   useEffect(() => {
@@ -394,7 +652,7 @@ export function StickerMap({
       count += 1;
     }
 
-    if (count > 0 && !hasFittedRef.current && !centerPin?.active) {
+    if (count > 0 && !hasFittedRef.current && !isCenterPinActive) {
       if (count === 1) {
         map.jumpTo({
           center: [markers[0].longitude, markers[0].latitude],
@@ -405,7 +663,7 @@ export function StickerMap({
       }
       hasFittedRef.current = true;
     }
-  }, [centerPin?.active, markers]);
+  }, [isCenterPinActive, markers]);
 
   // Sinkronisasi garis rute Itinerary
   useEffect(() => {
@@ -444,39 +702,66 @@ export function StickerMap({
   // Emit koordinat tengah awal saat centerPin baru diaktifkan
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !centerPin?.active) return;
+    if (!map || !isCenterPinActive) return;
     const c = map.getCenter();
     onCenterChangeRef.current?.({
       latitude: Number(c.lat.toFixed(6)),
       longitude: Number(c.lng.toFixed(6)),
     });
-  }, [centerPin?.active]);
+  }, [isCenterPinActive]);
+
+  function handleRetryLoad() {
+    const map = mapRef.current;
+    if (!map) return;
+    setMapError(null);
+    setMapLoading(true);
+    appliedThemeRef.current = themeRef.current;
+    map.setStyle(MAP_STYLES[themeRef.current]);
+  }
 
   return (
     <div
-      className={`relative isolate w-full overflow-hidden rounded-[24px] border border-[#F3DCE4] bg-[#FFF7FA] shadow-soft ${heightClass} ${className}`}
+      className={`relative isolate w-full overflow-hidden rounded-[18px] border border-[#EFE6E2] bg-[#F4F3EF] shadow-paper ${heightClass} ${className}`}
     >
       <div
         ref={containerRef}
         className={`h-full w-full z-0 ${onMapClick ? 'cursor-crosshair' : ''}`}
       />
 
-      {/* Toggle Gaya Peta */}
-      <button
-        type="button"
-        onClick={() => setTheme((t) => (t === 'cozy' ? 'bright' : 'cozy'))}
-        aria-label="Ganti tema peta"
-        className="absolute bottom-3 left-3 z-20 rounded-full border border-[#F3DCE4] bg-white/95 px-3 py-1 font-display text-[11px] font-medium text-[#3A232B] shadow-soft-sm hover:bg-[#FFF7FA] transition-colors cursor-pointer whitespace-nowrap"
-      >
-        {theme === 'cozy' ? '🎨 Cozy' : '☀️ Terang'}
-      </button>
+      {/* Toggle Gaya Peta & 3D */}
+      <div className="absolute bottom-3 left-3 z-20 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setTheme((t) => (t === 'pastel' ? 'detail' : 'pastel'))}
+          aria-label="Ganti tema peta"
+          className="rounded-full border border-[#EFE6E2] bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#2D1F22] shadow-paper-sm hover:bg-[#F9F5F2] transition-colors cursor-pointer whitespace-nowrap"
+        >
+          {theme === 'pastel' ? 'Pastel' : 'Detail'}
+        </button>
+
+        {!isCenterPinActive ? (
+          <button
+            type="button"
+            onClick={() => setEnable3D((prev) => !prev)}
+            aria-pressed={enable3D}
+            aria-label="Toggle bangunan 3D"
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-paper-sm transition-colors cursor-pointer whitespace-nowrap ${
+              enable3D
+                ? 'border-[#E85D7A]/40 bg-[#FFF0F4] text-[#C8405D]'
+                : 'border-[#EFE6E2] bg-white/95 text-[#7E686C] hover:text-[#2D1F22]'
+            }`}
+          >
+            3D
+          </button>
+        ) : null}
+      </div>
 
       {/* Gojek/Grab-style Center Pin */}
       {centerPin?.active ? (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
           <div className="relative flex flex-col items-center">
             <div
-              className={`flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white bg-[#F26A8D] center-pin-shadow transition-transform duration-150 ${
+              className={`flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white bg-[#E85D7A] center-pin-shadow transition-transform duration-150 ${
                 isMoving ? '-translate-y-7 scale-110' : '-translate-y-4 scale-100'
               }`}
             >
@@ -485,7 +770,7 @@ export function StickerMap({
               </span>
             </div>
             <div
-              className={`h-2 w-4 rounded-full bg-[#3A232B]/25 transition-transform duration-150 ${
+              className={`h-2 w-4 rounded-full bg-[#2D1F22]/25 transition-transform duration-150 ${
                 isMoving ? 'scale-75 opacity-55' : 'scale-100 opacity-90'
               }`}
             />
@@ -493,11 +778,31 @@ export function StickerMap({
         </div>
       ) : null}
 
-      {mapLoading ? (
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#FFF5F8]/75 backdrop-blur-[1px]">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#F3DCE4] bg-white px-3.5 py-1.5 font-display text-xs font-medium text-[#3A232B] shadow-soft-sm">
-            <CircleNotch size={14} weight="bold" className="animate-spin text-[#F26A8D]" />
+      {mapLoading && !mapError ? (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#FDFBF7]/75 backdrop-blur-[1px]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#EFE6E2] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2D1F22] shadow-paper-sm">
+            <CircleNotch size={14} weight="bold" className="animate-spin text-[#E85D7A]" />
             Memuat peta vektor...
+          </div>
+        </div>
+      ) : null}
+
+      {mapError ? (
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#FDFBF7]/92 p-5 text-center">
+          <div className="max-w-xs space-y-2.5">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF0F4] text-[#D94B69]">
+              <WarningCircle size={20} weight="duotone" />
+            </div>
+            <p className="text-xs font-semibold text-[#2D1F22] leading-relaxed">
+              {mapError}
+            </p>
+            <button
+              type="button"
+              onClick={handleRetryLoad}
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#FFF0F4] px-3.5 py-1.5 text-xs font-semibold text-[#C8405D] hover:bg-[#FFE3EB] transition-colors cursor-pointer"
+            >
+              Coba Lagi
+            </button>
           </div>
         </div>
       ) : null}

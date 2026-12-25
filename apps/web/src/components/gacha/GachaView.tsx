@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowSquareOut,
-  CalendarBlank,
+  ArrowsClockwise,
   Crosshair,
   DiceFive,
+  Eye,
   Path,
   Plus,
   Sparkle,
@@ -21,6 +22,7 @@ import {
   type ItemCategory,
   type WishlistItem,
 } from '../../types.ts';
+import { ItemThumbnail } from '../items/ItemCard.tsx';
 import {
   StickerBadge,
   StickerButton,
@@ -36,12 +38,107 @@ const RADIUS_OPTIONS = [
   { value: 10, label: '≤ 10 km' },
 ] as const;
 
+function GachaponDome({ rolling }: { rolling: boolean }) {
+  return (
+    <div
+      className={`mx-auto w-[164px] select-none ${
+        rolling ? 'animate-gacha-shake' : ''
+      }`}
+      aria-hidden="true"
+    >
+      <svg
+        viewBox="0 0 180 176"
+        className="h-auto w-full"
+        style={{ filter: 'drop-shadow(0 6px 14px rgba(58, 37, 41, 0.08))' }}
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        {/* Top Sakura cap */}
+        <path
+          d="M72 22C72 15.3726 77.3726 10 84 10H96C102.627 10 108 15.3726 108 22V28H72V22Z"
+          fill="#E85D7A"
+        />
+        <rect x="66" y="24" width="48" height="8" rx="4" fill="#D94B69" />
+
+        {/* Glass dome */}
+        <rect
+          x="26"
+          y="30"
+          width="128"
+          height="92"
+          rx="46"
+          fill="#FFF8F5"
+          stroke="#EFE6E2"
+          strokeWidth="2.5"
+        />
+
+        {/* Pastel capsules inside dome */}
+        <g>
+          {/* Capsule 1 - Pink */}
+          <circle cx="62" cy="94" r="16" fill="#F9B8C9" stroke="#FFFFFF" strokeWidth="2" />
+          <path d="M46 94C46 102.837 53.1634 110 62 110C70.8366 110 78 102.837 78 94H46Z" fill="#FFF0F4" />
+
+          {/* Capsule 2 - Butter */}
+          <circle cx="94" cy="98" r="16" fill="#F9DF98" stroke="#FFFFFF" strokeWidth="2" />
+          <path d="M78 98C78 106.837 85.1634 114 94 114C102.837 114 110 106.837 110 98H78Z" fill="#FFF9DC" />
+
+          {/* Capsule 3 - Mint */}
+          <circle cx="122" cy="90" r="15.5" fill="#B0DEC6" stroke="#FFFFFF" strokeWidth="2" />
+          <path d="M106.5 90C106.5 98.5604 113.44 105.5 122 105.5C130.56 105.5 137.5 98.5604 137.5 90H106.5Z" fill="#EAF7F0" />
+
+          {/* Capsule 4 - Sakura */}
+          <circle cx="78" cy="70" r="14.5" fill="#E85D7A" fillOpacity="0.72" stroke="#FFFFFF" strokeWidth="2" />
+          <path d="M63.5 70C63.5 78.0081 69.9919 84.5 78 84.5C86.0081 84.5 92.5 78.0081 92.5 70H63.5Z" fill="#FFFFFF" fillOpacity="0.88" />
+
+          {/* Capsule 5 - Peach */}
+          <circle cx="110" cy="68" r="14" fill="#F7C9B6" stroke="#FFFFFF" strokeWidth="2" />
+          <path d="M96 68C96 75.732 102.268 82 110 82C117.732 82 124 75.732 124 68H96Z" fill="#FFF5F0" />
+        </g>
+
+        {/* Glass shine */}
+        <path
+          d="M44 62C46.5 48.5 56.5 41 68 39"
+          stroke="#FFFFFF"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeOpacity="0.9"
+        />
+        <circle cx="42" cy="72" r="3" fill="#FFFFFF" fillOpacity="0.9" />
+
+        {/* Collar */}
+        <rect x="34" y="114" width="112" height="10" rx="5" fill="#E85D7A" />
+
+        {/* Machine body */}
+        <rect
+          x="38"
+          y="122"
+          width="104"
+          height="46"
+          rx="14"
+          fill="#FFFFFF"
+          stroke="#EFE6E2"
+          strokeWidth="2.5"
+        />
+
+        {/* Turn knob */}
+        <circle cx="70" cy="145" r="13" fill="#F9F5F2" stroke="#EFE6E2" strokeWidth="2" />
+        <rect x="59" y="142" width="22" height="6" rx="3" fill="#E85D7A" />
+
+        {/* Capsule chute */}
+        <rect x="102" y="133" width="24" height="24" rx="8" fill="#F7F1EE" stroke="#EFE6E2" strokeWidth="1.5" />
+        <rect x="106" y="137" width="16" height="5" rx="2.5" fill="#E8DCDC" />
+      </svg>
+    </div>
+  );
+}
+
 interface GachaViewProps {
   items: WishlistItem[];
   userCoords: Coordinates | null;
   geoLoading: boolean;
   geoError: string | null;
   onRequestLocation: () => Promise<Coordinates | null>;
+  onSelectItem?: (item: WishlistItem) => void;
   onPlanItem: (item: WishlistItem) => void;
   onAddToItinerary: (item: WishlistItem) => void;
 }
@@ -52,6 +149,7 @@ export function GachaView({
   geoLoading,
   geoError,
   onRequestLocation,
+  onSelectItem,
   onPlanItem,
   onAddToItinerary,
 }: GachaViewProps) {
@@ -65,7 +163,9 @@ export function GachaView({
       if (raw) {
         const parsed = JSON.parse(raw) as unknown;
         if (Array.isArray(parsed)) {
-          return parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 0);
+          return parsed.filter(
+            (x): x is string => typeof x === 'string' && x.trim().length > 0
+          );
         }
       }
     } catch {
@@ -82,7 +182,10 @@ export function GachaView({
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(CUSTOM_OPTIONS_KEY, JSON.stringify(customOptions));
+      window.localStorage.setItem(
+        CUSTOM_OPTIONS_KEY,
+        JSON.stringify(customOptions)
+      );
     } catch {
       // Abaikan bila localStorage dibatasi.
     }
@@ -139,7 +242,9 @@ export function GachaView({
 
     if (mode === 'wishlist') {
       if (radiusKm > 0 && !userCoords) {
-        setNotice('Aktifkan lokasi GPS dulu untuk mengacak tempat di radius terdekat ya!');
+        setNotice(
+          'Aktifkan lokasi GPS dulu untuk mengacak tempat di radius terdekat ya!'
+        );
         return;
       }
       if (wishlistCandidates.length === 0) {
@@ -168,7 +273,7 @@ export function GachaView({
     }
 
     if (customOptions.length < 2) {
-      setNotice('Masukkan minimal 2 pilihan dadakan sebelum menarik gacha!');
+      setNotice('Masukkan minimal 2 pilihan dadakan sebelum memutar gacha!');
       return;
     }
 
@@ -188,7 +293,10 @@ export function GachaView({
   }
 
   const winnerDistance =
-    winnerItem && userCoords && winnerItem.latitude !== null && winnerItem.longitude !== null
+    winnerItem &&
+    userCoords &&
+    winnerItem.latitude !== null &&
+    winnerItem.longitude !== null
       ? formatDistance(
           haversineDistanceKm(userCoords, {
             latitude: winnerItem.latitude,
@@ -197,52 +305,65 @@ export function GachaView({
         )
       : null;
 
+  const winnerCategory = winnerItem
+    ? CATEGORIES.find((c) => c.id === winnerItem.category) ?? CATEGORIES[4]
+    : null;
+
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-[#FDEBF1] p-1">
-        <button
-          type="button"
-          onClick={() => {
-            setMode('wishlist');
-            setWinnerCustom(null);
-            setNotice(null);
-          }}
-          className={`rounded-full py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
-            mode === 'wishlist'
-              ? 'bg-white text-[#3A232B] font-semibold shadow-soft-sm'
-              : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
-          }`}
-        >
-          Dari Wishlist
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode('custom');
-            setWinnerItem(null);
-            setNotice(null);
-          }}
-          className={`rounded-full py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
-            mode === 'custom'
-              ? 'bg-white text-[#3A232B] font-semibold shadow-soft-sm'
-              : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
-          }`}
-        >
-          Pilihan Cepat
-        </button>
+      <div
+        role="tablist"
+        aria-label="Mode gacha"
+        className="flex items-center border-b border-[#EFE6E2]"
+      >
+        {(
+          [
+            { id: 'wishlist', label: 'Dari Wishlist' },
+            { id: 'custom', label: 'Pilihan Cepat' },
+          ] as const
+        ).map((tab) => {
+          const isActive = mode === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => {
+                setMode(tab.id);
+                if (tab.id === 'wishlist') setWinnerCustom(null);
+                else setWinnerItem(null);
+                setNotice(null);
+              }}
+              className={`relative flex-1 py-2.5 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
+                isActive
+                  ? 'text-[#2D1F22] font-semibold'
+                  : 'text-[#8F7B7F] font-medium hover:text-[#2D1F22]'
+              }`}
+            >
+              {tab.label}
+              {isActive ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-4 -bottom-px h-[2px] rounded-full bg-[#E85D7A]"
+                />
+              ) : null}
+            </button>
+          );
+        })}
       </div>
 
       {mode === 'wishlist' ? (
         <div className="space-y-2.5">
-          <div className="-mx-4 px-4 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="-mx-4 px-4 overflow-x-auto no-scrollbar">
             <div className="flex gap-2 w-max">
               <button
                 type="button"
                 onClick={() => setCategoryFilter('all')}
-                className={`rounded-full px-3.5 py-1.5 text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
                   categoryFilter === 'all'
-                    ? 'bg-[#3A232B] text-white font-semibold'
-                    : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
+                    ? 'bg-[#2D1F22] text-white'
+                    : 'bg-white/90 border border-[#EFE6E2] text-[#6E5B5F] hover:border-[#E85D7A]/40'
                 }`}
               >
                 Semua
@@ -252,13 +373,13 @@ export function GachaView({
                   key={cat.id}
                   type="button"
                   onClick={() => setCategoryFilter(cat.id)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer whitespace-nowrap transition-colors ${
                     categoryFilter === cat.id
-                      ? 'bg-[#3A232B] text-white font-semibold'
-                      : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
+                      ? 'bg-[#2D1F22] text-white'
+                      : 'bg-white/90 border border-[#EFE6E2] text-[#6E5B5F] hover:border-[#E85D7A]/40'
                   }`}
                 >
-                  {cat.emoji} {cat.label}
+                  {cat.label}
                 </button>
               ))}
             </div>
@@ -270,10 +391,10 @@ export function GachaView({
                 key={opt.value}
                 type="button"
                 onClick={() => void handleSelectRadius(opt.value)}
-                className={`rounded-full px-3 py-1 text-[11px] whitespace-nowrap cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                className={`rounded-full px-3 py-1 text-[11px] font-medium whitespace-nowrap cursor-pointer inline-flex items-center gap-1 transition-colors ${
                   radiusKm === opt.value
-                    ? 'bg-[#FFE2EB] text-[#B83258] ring-1 ring-[#F26A8D]/40 font-semibold'
-                    : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
+                    ? 'bg-[#FFF0F4] text-[#C8405D] ring-1 ring-[#E85D7A]/35 font-semibold'
+                    : 'bg-white border border-[#EFE6E2] text-[#6E5B5F] hover:border-[#E85D7A]/40'
                 }`}
               >
                 {opt.value > 0 ? <Crosshair size={12} weight="duotone" /> : null}
@@ -283,15 +404,18 @@ export function GachaView({
           </div>
 
           {geoLoading ? (
-            <p className="text-xs font-medium text-[#8A6A74]">
+            <p className="text-xs font-medium text-[#7E686C]">
               Sedang mengambil lokasi GPS kamu...
             </p>
           ) : null}
 
           {geoError && radiusKm > 0 ? (
-            <StickerCard tone="butter" className="px-4 py-3 text-xs font-medium text-[#B86A14] flex items-start gap-2">
+            <StickerCard
+              tone="butter"
+              className="px-4 py-3 text-xs font-medium text-[#C47318] flex items-start gap-2"
+            >
               <WarningCircle size={15} weight="duotone" className="shrink-0 mt-0.5" />
-              {geoError}
+              <span>{geoError}</span>
             </StickerCard>
           ) : null}
         </div>
@@ -325,7 +449,7 @@ export function GachaView({
             {customOptions.map((opt) => (
               <span
                 key={opt}
-                className="inline-flex items-center gap-1 rounded-full bg-[#FFE2EB] px-3 py-1 text-xs font-semibold text-[#B83258]"
+                className="inline-flex items-center gap-1 rounded-full bg-[#FFF0F4] px-3 py-1 text-xs font-semibold text-[#C8405D]"
               >
                 {opt}
                 <button
@@ -334,7 +458,7 @@ export function GachaView({
                     setCustomOptions((prev) => prev.filter((item) => item !== opt))
                   }
                   aria-label={`Hapus ${opt}`}
-                  className="cursor-pointer hover:text-[#3A232B]"
+                  className="cursor-pointer hover:text-[#2D1F22]"
                 >
                   <X size={12} weight="bold" />
                 </button>
@@ -344,140 +468,168 @@ export function GachaView({
         </StickerCard>
       )}
 
-      {/* Mesin Kapsul Gacha Sakura Plush */}
       <StickerCard className="p-5 text-center space-y-4">
         <div className="flex justify-center">
           <StickerBadge tone="pink">
-            <Sparkle size={13} weight="fill" />
+            <Sparkle size={12} weight="fill" />
             {mode === 'wishlist'
               ? `${wishlistCandidates.length} kapsul siap diundi`
               : `${customOptions.length} pilihan siap diundi`}
           </StickerBadge>
         </div>
 
-        <div
-          className={`relative mx-auto flex h-36 w-52 items-center justify-center overflow-hidden rounded-[2.25rem] border border-[#F3DCE4] bg-[#FFF7FA] transition-transform duration-150 ${
-            rolling ? 'animate-bounce' : ''
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-center gap-2.5 p-4">
-            {[
-              { bg: 'bg-[#FFE2EB]', emoji: '🍜' },
-              { bg: 'bg-[#FFF3E0]', emoji: '☕' },
-              { bg: 'bg-[#E6F5EC]', emoji: '🎬' },
-              { bg: 'bg-[#EFE8FA]', emoji: '🛍️' },
-              { bg: 'bg-[#FFF0F5]', emoji: '✨' },
-              { bg: 'bg-[#FCE8EF]', emoji: '💖' },
-            ].map((cap, idx) => (
-              <span
-                key={idx}
-                className={`flex h-11 w-11 items-center justify-center rounded-full ring-2 ring-white shadow-soft-sm text-lg transition-transform ${cap.bg} ${
-                  rolling ? 'rotate-12 scale-95' : ''
-                }`}
-              >
-                {cap.emoji}
-              </span>
-            ))}
-          </div>
-        </div>
+        <GachaponDome rolling={rolling} />
 
         <StickerButton
           type="button"
-          variant="plush"
+          variant="tactile"
           size="lg"
           loading={rolling}
           onClick={handlePullGacha}
-          className="w-full rounded-2xl py-3.5"
+          className="w-full rounded-xl py-3 text-sm font-semibold"
         >
-          <DiceFive size={21} weight="duotone" />
-          {rolling ? 'Mengocok Kapsul...' : 'Tarik Gacha!'}
+          <DiceFive size={19} weight="duotone" />
+          {rolling ? 'Mengocok Kapsul...' : 'Putar Gacha!'}
         </StickerButton>
 
         {notice ? (
-          <div className="rounded-2xl bg-[#FFF3E0] px-4 py-3 text-xs font-medium text-[#B86A14]">
+          <div className="rounded-xl bg-[#FFF5E6] px-4 py-3 text-xs font-medium text-[#C47318]">
             {notice}
           </div>
         ) : null}
       </StickerCard>
 
       {mode === 'wishlist' && winnerItem ? (
-        <StickerCard
-          className={`border-[#F26A8D]/40 p-5 space-y-3 text-center transition-all ${
-            rolling ? 'opacity-80 scale-[0.98]' : 'opacity-100 scale-100'
-          }`}
-        >
-          <StickerBadge tone="pink">
-            <Sparkle size={13} weight="fill" />
-            {rolling ? 'Kapsul keluar...' : 'Kamu Dapat Ini!'}
-          </StickerBadge>
+        <div className="pt-2 space-y-4">
+          <div
+            className={`relative mx-auto max-w-[272px] rounded-[14px] border border-[#EFE6E2] bg-white p-2.5 pb-4 shadow-paper transition-all duration-200 ${
+              rolling ? 'opacity-80 scale-[0.97] rotate-0' : 'opacity-100 -rotate-1'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              style={{ backgroundColor: 'rgba(248, 178, 198, 0.55)' }}
+              className="pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 z-10 h-3.5 w-12 rounded-[2px] rotate-2"
+            />
 
-          <div className="space-y-1">
-            <h2 className="font-display text-xl font-semibold text-[#3A232B] leading-snug">
-              {winnerItem.title}
-            </h2>
-            <p className="text-xs font-medium text-[#8A6A74]">
-              {(CATEGORIES.find((c) => c.id === winnerItem.category) ?? CATEGORIES[4]).emoji}{' '}
-              {(CATEGORIES.find((c) => c.id === winnerItem.category) ?? CATEGORIES[4]).label}
-              {winnerDistance ? ` · ${winnerDistance} dari kamu` : ''}
-            </p>
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[9px] bg-[#F9F5F2] ring-1 ring-[#2D1F22]/5">
+              <ItemThumbnail
+                thumbnailUrl={winnerItem.thumbnail_url}
+                sourceUrl={winnerItem.canonical_url ?? winnerItem.original_url}
+                title={winnerItem.title}
+                category={winnerItem.category}
+                platform={winnerItem.platform}
+                loading="eager"
+                className="h-full w-full"
+              />
+              <span
+                style={{
+                  color: '#D94B69',
+                  backgroundColor: 'rgba(255, 240, 244, 0.92)',
+                }}
+                className={`ink-stamp pointer-events-none absolute bottom-1.5 right-1.5 rounded-[4px] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] leading-none ${
+                  rolling ? '' : 'animate-stamp-down'
+                }`}
+              >
+                {rolling ? 'Mengocok' : 'Pilihan Takdir'}
+              </span>
+            </div>
+
+            <div className="pt-3 px-0.5 text-center space-y-1">
+              <h2 className="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-[#2D1F22]">
+                {winnerItem.title}
+              </h2>
+              <p className="text-[11.5px] font-medium text-[#7E686C]">
+                {winnerCategory?.label ?? 'Lainnya'}
+                {winnerDistance ? ` · ${winnerDistance} dari kamu` : ''}
+              </p>
+            </div>
           </div>
 
           {!rolling ? (
-            <div className="space-y-2 pt-1">
+            <div className="space-y-2 max-w-[300px] mx-auto">
               <div className="grid grid-cols-2 gap-2">
                 <StickerButton
                   type="button"
                   variant="pink"
-                  size="sm"
-                  onClick={() => onAddToItinerary(winnerItem)}
+                  size="md"
+                  onClick={() =>
+                    onSelectItem
+                      ? onSelectItem(winnerItem)
+                      : onPlanItem(winnerItem)
+                  }
                 >
-                  <Path size={15} weight="duotone" />
-                  + Itinerary
+                  <Eye size={15} weight="duotone" />
+                  Lihat Detail
                 </StickerButton>
                 <StickerButton
                   type="button"
                   variant="cream"
-                  size="sm"
-                  onClick={() => onPlanItem(winnerItem)}
+                  size="md"
+                  onClick={handlePullGacha}
                 >
-                  <CalendarBlank size={15} weight="duotone" />
-                  Jadwalkan
+                  <ArrowsClockwise size={15} weight="bold" />
+                  Putar Lagi
                 </StickerButton>
               </div>
-              <a
-                href={
-                  winnerItem.google_maps_url ??
-                  (winnerItem.latitude !== null && winnerItem.longitude !== null
-                    ? buildGoogleMapsPlaceUrl(
-                        {
-                          latitude: winnerItem.latitude,
-                          longitude: winnerItem.longitude,
-                        },
-                        winnerItem.place_name ?? winnerItem.title
-                      )
-                    : winnerItem.canonical_url ?? winnerItem.original_url)
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-[#F3DCE4] bg-[#FFF7FA] px-3 py-2.5 font-display text-xs font-medium text-[#3A232B] hover:bg-[#FFE2EB] hover:text-[#B83258] transition-colors"
-              >
-                Buka Lokasi / Link
-                <ArrowSquareOut size={14} weight="duotone" />
-              </a>
+              <div className="grid grid-cols-2 gap-2">
+                <StickerButton
+                  type="button"
+                  variant="sage"
+                  size="sm"
+                  onClick={() => onAddToItinerary(winnerItem)}
+                >
+                  <Path size={14} weight="duotone" />
+                  + Itinerary
+                </StickerButton>
+                <a
+                  href={
+                    winnerItem.google_maps_url ??
+                    (winnerItem.latitude !== null && winnerItem.longitude !== null
+                      ? buildGoogleMapsPlaceUrl(
+                          {
+                            latitude: winnerItem.latitude,
+                            longitude: winnerItem.longitude,
+                          },
+                          winnerItem.place_name ?? winnerItem.title
+                        )
+                      : winnerItem.canonical_url ?? winnerItem.original_url)
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full border border-[#EFE6E2] bg-white px-3 py-1.5 text-xs font-semibold text-[#2D1F22] hover:bg-[#F9F5F2] transition-colors"
+                >
+                  Buka Link
+                  <ArrowSquareOut size={13} weight="duotone" className="text-[#7E686C]" />
+                </a>
+              </div>
             </div>
           ) : null}
-        </StickerCard>
+        </div>
       ) : null}
 
       {mode === 'custom' && winnerCustom ? (
-        <StickerCard className="border-[#F26A8D]/40 p-5 space-y-2 text-center">
-          <StickerBadge tone="sage">
-            <Sparkle size={13} weight="fill" />
-            {rolling ? 'Mengundi...' : 'Takdir Memilih:'}
-          </StickerBadge>
-          <h2 className="font-display text-2xl font-semibold text-[#3A232B]">
+        <StickerCard className="p-5 space-y-3 text-center">
+          <div className="flex justify-center">
+            <StickerBadge tone="sage">
+              <Sparkle size={12} weight="fill" />
+              {rolling ? 'Mengundi...' : 'Takdir Memilih'}
+            </StickerBadge>
+          </div>
+          <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#2D1F22]">
             {winnerCustom}
           </h2>
+          {!rolling ? (
+            <StickerButton
+              type="button"
+              variant="cream"
+              size="sm"
+              onClick={handlePullGacha}
+            >
+              <ArrowsClockwise size={14} weight="bold" />
+              Putar Lagi
+            </StickerButton>
+          ) : null}
         </StickerCard>
       ) : null}
     </div>

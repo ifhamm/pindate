@@ -60,24 +60,24 @@ export function SpaceModal({ open, mode, onClose }: SpaceModalProps) {
         <StickerButton
           type="submit"
           form="space-modal-form"
-          variant="plush"
+          variant="tactile"
           size="lg"
           loading={submitting}
-          className="w-full rounded-2xl py-3.5"
+          className="w-full rounded-xl py-3"
         >
           {mode === 'create' ? 'Buat Space' : 'Gabung Sekarang'}
         </StickerButton>
       }
     >
       <form id="space-modal-form" onSubmit={handleSubmit} className="space-y-4">
-        <p className="text-sm text-[#8A6A74] leading-relaxed">
+        <p className="text-sm text-[#7E686C] leading-relaxed">
           {mode === 'create'
             ? 'Space bisa dipakai sendiri, berdua dengan pasangan, atau bareng geng kamu.'
             : 'Masukkan kode undangan 6 karakter dari pemilik Space untuk bergabung.'}
         </p>
 
         {error ? (
-          <div className="rounded-2xl bg-[#FFF0F5] px-4 py-3 text-xs font-semibold text-[#B83258] flex items-start gap-2">
+          <div className="rounded-xl bg-[#FFF0F4] px-3.5 py-2.5 text-xs font-semibold text-[#C8405D] flex items-start gap-2">
             <WarningCircle size={16} weight="duotone" className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
@@ -85,8 +85,8 @@ export function SpaceModal({ open, mode, onClose }: SpaceModalProps) {
 
         {mode === 'create' ? (
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#6E505A] flex items-center gap-1.5">
-              <Sparkle size={14} weight="fill" className="text-[#F26A8D]" />
+            <label className="text-[11.5px] font-semibold text-[#7E686C] flex items-center gap-1.5">
+              <Sparkle size={14} weight="fill" className="text-[#E85D7A]" />
               Nama Space
             </label>
             <StickerInput
@@ -101,8 +101,8 @@ export function SpaceModal({ open, mode, onClose }: SpaceModalProps) {
           </div>
         ) : (
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#6E505A] flex items-center gap-1.5">
-              <Key size={14} weight="duotone" className="text-[#F26A8D]" />
+            <label className="text-[11.5px] font-semibold text-[#7E686C] flex items-center gap-1.5">
+              <Key size={14} weight="duotone" className="text-[#E85D7A]" />
               Kode Undangan
             </label>
             <StickerInput
@@ -110,9 +110,11 @@ export function SpaceModal({ open, mode, onClose }: SpaceModalProps) {
               placeholder="AB3K9P"
               value={inviteCode}
               onChange={(e) =>
-                setInviteCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))
+                setInviteCode(
+                  e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+                )
               }
-              className="text-center font-display text-lg tracking-[0.28em] uppercase"
+              className="text-center font-bold text-lg tracking-[0.28em] uppercase tabular-nums"
               maxLength={6}
               autoFocus
               required

@@ -247,19 +247,19 @@ export function LocationPicker({
   }
 
   return (
-    <div className="space-y-3 rounded-2xl bg-[#FFF7FA] p-4">
+    <div className="border-t border-[#EFE6E2] pt-5 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-xs font-semibold text-[#6E505A] flex items-center gap-1.5 min-w-0 truncate">
-          <MapPin size={14} weight="duotone" className="shrink-0 text-[#F26A8D]" />
+        <label className="text-[11.5px] font-semibold text-[#7E686C] flex items-center gap-1.5 min-w-0">
+          <MapPin size={14} weight="duotone" className="shrink-0 text-[#E85D7A]" />
           <span className="truncate">Lokasi Tempat (opsional)</span>
         </label>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => void handlePasteGoogleMaps()}
-            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#F3DCE4] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#3A232B] hover:bg-[#FFF0F5] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#EFE6E2] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2D1F22] hover:bg-[#F9F5F2] transition-colors cursor-pointer"
           >
-            <ClipboardText size={12} weight="duotone" className="text-[#8A6A74]" />
+            <ClipboardText size={12} weight="duotone" className="text-[#7E686C]" />
             Tempel GMaps
           </button>
           <button
@@ -267,8 +267,8 @@ export function LocationPicker({
             onClick={() => setShowMap((prev) => !prev)}
             className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
               showMap
-                ? 'border border-[#F3DCE4] bg-white text-[#6E505A] hover:bg-[#FFF0F5]'
-                : 'bg-[#FFE2EB] text-[#B83258] hover:bg-[#FFD4E2]'
+                ? 'border border-[#EFE6E2] bg-white text-[#7E686C] hover:bg-[#F9F5F2]'
+                : 'bg-[#FFF0F4] text-[#C8405D] hover:bg-[#FFE3EB]'
             }`}
           >
             <MapTrifold size={12} weight="duotone" />
@@ -289,14 +289,14 @@ export function LocationPicker({
               void handleSearch();
             }
           }}
-          className="w-full min-w-0 rounded-xl border border-[#F3DCE4] bg-white px-3.5 py-2.5 text-sm text-[#3A232B] placeholder:text-[#8A6A74]/70 focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
+          className="w-full min-w-0 rounded-xl border border-[#EFE6E2] bg-[#F9F5F2] px-3.5 py-2.5 text-sm text-[#2D1F22] placeholder:text-[#7E686C]/70 focus:bg-white focus:border-[#E85D7A] focus:ring-2 focus:ring-[#E85D7A]/15 outline-none transition"
         />
         <button
           type="button"
           disabled={searching}
           onClick={() => void handleSearch()}
           aria-label="Cari lokasi"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFE2EB] text-[#B83258] hover:bg-[#FFD4E2] transition-colors cursor-pointer disabled:opacity-55"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF0F4] text-[#C8405D] hover:bg-[#FFE3EB] transition-colors cursor-pointer disabled:opacity-55"
         >
           {searching ? (
             <CircleNotch size={17} weight="bold" className="animate-spin" />
@@ -307,19 +307,19 @@ export function LocationPicker({
       </div>
 
       {results.length > 0 ? (
-        <ul className="max-h-48 overflow-y-auto rose-scrollbar rounded-xl border border-[#F3DCE4] bg-white divide-y divide-[#F5E6EC] shadow-soft-sm">
+        <ul className="max-h-48 overflow-y-auto paper-scrollbar rounded-xl border border-[#EFE6E2] bg-white divide-y divide-[#EFE6E2] shadow-paper">
           {results.map((item, idx) => (
             <li key={`${item.latitude}-${item.longitude}-${idx}`}>
               <button
                 type="button"
                 onClick={() => handleSelectCandidate(item)}
-                className="w-full text-left px-3.5 py-2.5 cursor-pointer hover:bg-[#FFF7FA] transition-colors"
+                className="w-full text-left px-3.5 py-2.5 cursor-pointer hover:bg-[#F9F5F2] transition-colors"
               >
-                <p className="font-display text-xs font-semibold text-[#3A232B] truncate">
+                <p className="text-xs font-semibold text-[#2D1F22] truncate">
                   {item.place_name}
                 </p>
                 {item.address ? (
-                  <p className="text-[11px] text-[#8A6A74] truncate">
+                  <p className="text-[11px] text-[#7E686C] truncate">
                     {item.address}
                   </p>
                 ) : null}
@@ -330,81 +330,77 @@ export function LocationPicker({
       ) : null}
 
       {message ? (
-        <p className="rounded-xl bg-[#FFF3E0] px-3 py-2 text-[11px] font-medium text-[#B86A14]">
+        <p className="rounded-xl bg-[#FFF5E6] px-3 py-2 text-[11px] font-medium text-[#C47318]">
           {message}
         </p>
       ) : null}
 
       {value.place_name || hasCoords ? (
-        <div className="space-y-1.5 rounded-xl border border-[#F3DCE4] bg-white p-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <span className="text-sm shrink-0" aria-hidden="true">
-                {emoji}
-              </span>
-              <input
-                type="text"
-                value={value.place_name ?? ''}
-                onChange={(e) =>
-                  onChange({
-                    ...value,
-                    place_name: e.target.value || null,
-                  })
-                }
-                placeholder="Nama tempat (misal: M Bloc Space)"
-                aria-label="Nama tempat"
-                className="w-full min-w-0 bg-transparent font-display text-xs font-semibold text-[#3A232B] placeholder:text-[#8A6A74]/60 focus:outline-none border-b border-[#F3DCE4] focus:border-[#F26A8D] pb-0.5 transition-colors"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => {
+        <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[#EFE6E2] bg-[#F9F5F2] p-3">
+          <MapPin size={16} weight="fill" className="shrink-0 text-[#E85D7A]" />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <input
+              type="text"
+              value={value.place_name ?? ''}
+              onChange={(e) =>
                 onChange({
-                  place_name: null,
-                  address: null,
-                  latitude: null,
-                  longitude: null,
-                  google_maps_url: null,
-                });
-                setMessage(null);
-              }}
-              aria-label="Hapus lokasi"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FFF0F5] text-[#8A6A74] hover:text-[#3A232B] transition-colors cursor-pointer"
-            >
-              <X size={13} weight="bold" />
-            </button>
+                  ...value,
+                  place_name: e.target.value || null,
+                })
+              }
+              placeholder="Nama tempat (misal: M Bloc Space)"
+              aria-label="Nama tempat"
+              className="w-full min-w-0 bg-transparent text-xs font-semibold text-[#2D1F22] placeholder:text-[#7E686C]/60 focus:outline-none border-b border-transparent focus:border-[#E85D7A] transition-colors"
+            />
+            {hasCoords ? (
+              <p className="tabular-nums text-[11px] text-[#7E686C]">
+                {value.latitude?.toFixed(5)}, {value.longitude?.toFixed(5)}
+              </p>
+            ) : null}
           </div>
-          {hasCoords ? (
-            <p className="text-[11px] text-[#8A6A74] pl-6">
-              Titik: {value.latitude?.toFixed(5)}, {value.longitude?.toFixed(5)}
-            </p>
-          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              onChange({
+                place_name: null,
+                address: null,
+                latitude: null,
+                longitude: null,
+                google_maps_url: null,
+              });
+              setMessage(null);
+            }}
+            aria-label="Hapus lokasi"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white border border-[#EFE6E2] text-[#7E686C] hover:text-[#2D1F22] transition-colors cursor-pointer"
+          >
+            <X size={13} weight="bold" />
+          </button>
         </div>
       ) : null}
 
       {showMap ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-[#6E505A]">
-              Geser peta sampai pin pas di lokasi (ala Gojek):
+            <p className="text-[11px] font-medium text-[#7E686C]">
+              Geser peta sampai pin pas di lokasi:
             </p>
             <div className="flex items-center gap-1.5 shrink-0">
               {userCoords ? (
                 <button
                   type="button"
                   onClick={handleUseCurrentLocation}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#F3DCE4] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#3A232B] hover:bg-[#FFF0F5] cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#EFE6E2] bg-white px-2.5 py-1 text-[10.5px] font-semibold text-[#2D1F22] hover:bg-[#F9F5F2] cursor-pointer transition-colors"
                 >
-                  <Crosshair size={12} weight="duotone" className="text-[#F26A8D]" />
+                  <Crosshair size={12} weight="duotone" className="text-[#E85D7A]" />
                   Lokasiku
                 </button>
               ) : null}
               <button
                 type="button"
                 onClick={() => setExpandedMap(true)}
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#F3DCE4] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#3A232B] hover:bg-[#FFF0F5] cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#EFE6E2] bg-white px-2.5 py-1 text-[10.5px] font-semibold text-[#2D1F22] hover:bg-[#F9F5F2] cursor-pointer transition-colors"
               >
-                <ArrowsOutSimple size={12} weight="duotone" className="text-[#F26A8D]" />
+                <ArrowsOutSimple size={12} weight="duotone" className="text-[#E85D7A]" />
                 Perbesar
               </button>
             </div>
@@ -422,17 +418,17 @@ export function LocationPicker({
 
       {expandedMap ? (
         <div
-          className="fixed inset-0 z-[60] flex flex-col bg-[#FFF5F8] p-3 safe-top safe-bottom"
+          className="fixed inset-0 z-[60] flex flex-col stationery-canvas p-3 safe-top safe-bottom"
           role="dialog"
           aria-modal="true"
           aria-label="Pilih titik lokasi di peta"
         >
           <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
             <div>
-              <h3 className="font-display text-base font-semibold text-[#3A232B]">
+              <h3 className="text-base font-bold tracking-[-0.025em] text-[#2D1F22]">
                 Geser Peta untuk Pasang Pin
               </h3>
-              <p className="text-[11px] text-[#8A6A74]">
+              <p className="text-[11px] text-[#7E686C]">
                 Posisikan pin tepat di atas lokasi, lalu ketuk Selesai.
               </p>
             </div>
@@ -440,9 +436,9 @@ export function LocationPicker({
               type="button"
               onClick={() => setExpandedMap(false)}
               aria-label="Tutup peta penuh"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFF0F5] text-[#8A6A74] hover:text-[#3A232B] cursor-pointer transition-colors"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white border border-[#EFE6E2] text-[#7E686C] hover:text-[#2D1F22] cursor-pointer transition-colors"
             >
-              <X size={18} weight="bold" />
+              <X size={17} weight="bold" />
             </button>
           </div>
 
@@ -471,14 +467,14 @@ export function LocationPicker({
           </div>
 
           <div className="mt-3 flex items-center justify-between gap-2 px-1">
-            <p className="text-xs font-medium text-[#8A6A74] truncate">
+            <p className="tabular-nums text-xs font-medium text-[#7E686C] truncate">
               {hasCoords
                 ? `${value.latitude?.toFixed(5)}, ${value.longitude?.toFixed(5)}`
                 : 'Geser peta untuk memilih titik'}
             </p>
             <StickerButton
               type="button"
-              variant="plush"
+              variant="tactile"
               size="md"
               onClick={() => setExpandedMap(false)}
               className="shrink-0"

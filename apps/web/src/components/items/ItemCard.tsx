@@ -1,13 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import {
   CalendarBlank,
+  Coffee,
+  FilmSlate,
+  ForkKnife,
+  Gift,
   InstagramLogo,
   MapPin,
+  Sparkle,
   Star,
   TiktokLogo,
 } from '@phosphor-icons/react';
 import { buildThumbnailProxyUrl } from '../../lib/api.ts';
-import { CATEGORIES, type ItemReview, type WishlistItem } from '../../types.ts';
+import {
+  CATEGORIES,
+  type ItemCategory,
+  type ItemReview,
+  type ItemStatus,
+  type WishlistItem,
+} from '../../types.ts';
 
 export function formatShortDate(isoDate: string): string {
   const parts = isoDate.split('-').map(Number);
@@ -20,6 +31,59 @@ export function formatShortDate(isoDate: string): string {
   });
 }
 
+export const STATUS_STAMP_META: Record<
+  ItemStatus,
+  { label: string; color: string; bg: string }
+> = {
+  wishlist: {
+    label: 'Wishlist',
+    color: '#D94B69',
+    bg: 'rgba(255, 240, 244, 0.92)',
+  },
+  planned: {
+    label: 'Rencana',
+    color: '#C47318',
+    bg: 'rgba(255, 245, 230, 0.92)',
+  },
+  done: {
+    label: 'Selesai',
+    color: '#2F7D57',
+    bg: 'rgba(234, 247, 240, 0.92)',
+  },
+};
+
+const PLACEHOLDER_STYLE: Record<
+  ItemCategory,
+  { bg: string; iconColor: string }
+> = {
+  kuliner: { bg: 'bg-[#FDF3E7]', iconColor: 'text-[#C47318]' },
+  date: { bg: 'bg-[#FFF0F4]', iconColor: 'text-[#D94B69]' },
+  nonton: { bg: 'bg-[#F2EEFA]', iconColor: 'text-[#6E56A5]' },
+  kado: { bg: 'bg-[#FBEFF3]', iconColor: 'text-[#C8405D]' },
+  lainnya: { bg: 'bg-[#F9F5F2]', iconColor: 'text-[#7E686C]' },
+};
+
+function CategoryPlaceholderIcon({
+  category,
+  className = '',
+}: {
+  category: ItemCategory;
+  className?: string;
+}) {
+  switch (category) {
+    case 'kuliner':
+      return <ForkKnife size={24} weight="duotone" className={className} />;
+    case 'date':
+      return <Coffee size={24} weight="duotone" className={className} />;
+    case 'nonton':
+      return <FilmSlate size={24} weight="duotone" className={className} />;
+    case 'kado':
+      return <Gift size={24} weight="duotone" className={className} />;
+    default:
+      return <Sparkle size={24} weight="duotone" className={className} />;
+  }
+}
+
 export function ThumbnailPlaceholder({
   category,
   platform,
@@ -29,18 +93,16 @@ export function ThumbnailPlaceholder({
   platform: WishlistItem['platform'];
   className?: string;
 }) {
-  const meta = CATEGORIES.find((c) => c.id === category) ?? CATEGORIES[4];
+  const style = PLACEHOLDER_STYLE[category] ?? PLACEHOLDER_STYLE.lainnya;
   return (
     <div
-      className={`flex flex-col items-center justify-center gap-1 ${meta.bgClass} ${className}`}
+      className={`flex flex-col items-center justify-center gap-1.5 ${style.bg} ${className}`}
     >
-      <span className="text-2xl leading-none" aria-hidden="true">
-        {meta.emoji}
-      </span>
+      <CategoryPlaceholderIcon category={category} className={style.iconColor} />
       {platform === 'instagram' ? (
-        <InstagramLogo size={16} weight="duotone" className="text-[#8A6A74]" />
+        <InstagramLogo size={14} weight="duotone" className="text-[#7E686C]" />
       ) : (
-        <TiktokLogo size={16} weight="duotone" className="text-[#8A6A74]" />
+        <TiktokLogo size={14} weight="duotone" className="text-[#7E686C]" />
       )}
     </div>
   );
@@ -113,31 +175,32 @@ export function ItemThumbnail({
   );
 }
 
-const STATUS_META = {
-  wishlist: {
-    label: 'Wishlist',
-    classes: 'bg-[#FFF0F5] text-[#C94568]',
-  },
-  planned: {
-    label: 'Rencana',
-    classes: 'bg-[#FFF3E0] text-[#B86A14]',
-  },
-  done: {
-    label: 'Selesai',
-    classes: 'bg-[#E6F5EC] text-[#2B7A50]',
-  },
-};
+const POLAROID_TILTS = [-1.2, 0.9, -0.7, 1.1] as const;
+const WASHI_TAPE_TINTS = [
+  'rgba(248, 178, 198, 0.52)',
+  'rgba(249, 223, 152, 0.55)',
+  'rgba(176, 222, 198, 0.52)',
+] as const;
 
 interface ItemCardProps {
   item: WishlistItem;
+  index?: number;
   reviews?: ItemReview[];
   onSelect: (item: WishlistItem) => void;
 }
 
-export function ItemCard({ item, reviews = [], onSelect }: ItemCardProps) {
+export function ItemCard({
+  item,
+  index = 0,
+  reviews = [],
+  onSelect,
+}: ItemCardProps) {
   const category = CATEGORIES.find((c) => c.id === item.category) ?? CATEGORIES[4];
-  const status = STATUS_META[item.status];
+  const stamp = STATUS_STAMP_META[item.status];
   const openUrl = item.canonical_url ?? item.original_url;
+  const tilt = POLAROID_TILTS[index % POLAROID_TILTS.length];
+  const tapeColor = WASHI_TAPE_TINTS[index % WASHI_TAPE_TINTS.length];
+  const tapeRotateClass = index % 2 === 0 ? '-rotate-2' : 'rotate-2';
 
   const effectiveReviews: Array<{
     id: string;
@@ -170,17 +233,11 @@ export function ItemCard({ item, reviews = [], onSelect }: ItemCardProps) {
     ratedValues.length > 0
       ? ratedValues.reduce((sum, v) => sum + v, 0) / ratedValues.length
       : null;
-  const roundedStars =
-    averageRating !== null ? Math.round(averageRating) : 0;
-  const writtenSnippets = effectiveReviews
-    .filter((r) => r.review && r.review.trim())
-    .slice(0, 1);
+  const writtenSnippet =
+    effectiveReviews.find((r) => r.review && r.review.trim())?.review?.trim() ??
+    null;
 
-  const metaParts = [
-    item.platform === 'instagram' ? 'Instagram' : 'TikTok',
-    category.label,
-    item.author_name ? `@${item.author_name.replace(/^@/, '')}` : null,
-  ].filter(Boolean);
+  const platformLabel = item.platform === 'instagram' ? 'Instagram' : 'TikTok';
 
   return (
     <div
@@ -188,11 +245,21 @@ export function ItemCard({ item, reviews = [], onSelect }: ItemCardProps) {
       tabIndex={0}
       onClick={() => onSelect(item)}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') onSelect(item);
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(item);
+        }
       }}
-      className="rounded-[22px] border border-[#F3DCE4] bg-white p-3.5 shadow-soft flex items-start gap-3.5 cursor-pointer transition hover:border-[#F26A8D]/40 active:scale-[0.99]"
+      style={{ '--polaroid-tilt': `${tilt}deg` } as CSSProperties}
+      className="polaroid-card relative flex flex-col rounded-[14px] border border-[#EFE6E2] bg-white p-2 pb-3 shadow-paper cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D7A]/40"
     >
-      <div className="h-[88px] w-[88px] shrink-0 overflow-hidden rounded-2xl bg-[#FFF7FA]">
+      <span
+        aria-hidden="true"
+        style={{ backgroundColor: tapeColor }}
+        className={`pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 z-10 h-3.5 w-11 rounded-[2px] ${tapeRotateClass}`}
+      />
+
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[9px] bg-[#F9F5F2] ring-1 ring-[#2D1F22]/5">
         <ItemThumbnail
           thumbnailUrl={item.thumbnail_url}
           sourceUrl={openUrl}
@@ -201,74 +268,52 @@ export function ItemCard({ item, reviews = [], onSelect }: ItemCardProps) {
           platform={item.platform}
           className="h-full w-full"
         />
+
+        <span
+          style={{ color: stamp.color, backgroundColor: stamp.bg }}
+          className="ink-stamp pointer-events-none absolute bottom-1.5 right-1.5 rounded-[4px] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] leading-none"
+        >
+          {stamp.label}
+        </span>
       </div>
 
-      <div className="min-w-0 flex-1 flex flex-col gap-1.5 py-0.5">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="min-w-0 flex-1 font-display text-[15px] font-semibold leading-snug text-[#3A232B] line-clamp-1">
-            {item.title}
-          </h3>
-          <span
-            className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${status.classes}`}
-          >
-            {status.label}
-          </span>
-        </div>
+      <div className="pt-2.5 px-0.5 flex flex-1 flex-col">
+        <h3 className="line-clamp-2 text-[13.5px] font-semibold leading-[1.35] tracking-[-0.01em] text-[#2D1F22]">
+          {item.title}
+        </h3>
 
-        <p className="text-xs text-[#8A6A74] truncate">{metaParts.join(' · ')}</p>
+        <p className="mt-1 truncate text-[11px] font-medium text-[#7E686C]">
+          {platformLabel} · {category.label}
+        </p>
 
-        {item.place_name || (item.status === 'planned' && item.planned_date) ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {item.place_name ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0F5] px-2 py-0.5 text-[11px] font-medium text-[#B83258] truncate max-w-[170px]">
-                <MapPin size={11} weight="fill" className="shrink-0" />
-                <span className="truncate">{item.place_name}</span>
+        {item.status === 'done' && (averageRating !== null || writtenSnippet) ? (
+          <div className="mt-1.5 flex items-center gap-1 min-w-0">
+            {averageRating !== null ? (
+              <span className="inline-flex items-center gap-0.5 shrink-0 tabular-nums text-[11px] font-semibold text-[#2D1F22]">
+                <Star size={12} weight="fill" className="text-[#F2AE30]" />
+                {averageRating.toFixed(1)}
               </span>
             ) : null}
-            {item.status === 'planned' && item.planned_date ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF3E0] px-2 py-0.5 text-[11px] font-medium text-[#B86A14] whitespace-nowrap">
-                <CalendarBlank size={11} weight="duotone" />
-                {formatShortDate(item.planned_date)}
+            {writtenSnippet ? (
+              <span className="truncate text-[11px] text-[#7E686C]">
+                {averageRating !== null ? '· ' : ''}“{writtenSnippet}”
               </span>
             ) : null}
           </div>
-        ) : null}
-
-        {item.status === 'done' && averageRating !== null ? (
-          <div
-            className="flex items-center gap-1"
-            aria-label={`Rating rata-rata ${averageRating.toFixed(1)} dari 5`}
-          >
-            <div className="flex items-center gap-0.5">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <Star
-                  key={star}
-                  size={14}
-                  weight="fill"
-                  className={
-                    star <= roundedStars ? 'text-[#F6B24C]' : 'text-[#ECD8DF]'
-                  }
-                />
-              ))}
-            </div>
-            <span className="text-xs font-semibold text-[#3A232B]">
-              {averageRating.toFixed(1)}
-              {ratedValues.length > 1 ? ` (${ratedValues.length})` : ''}
-            </span>
-          </div>
-        ) : null}
-
-        {item.status === 'done' && writtenSnippets.length > 0 ? (
-          <p className="text-xs text-[#7A5C66] line-clamp-1">
-            <span className="font-semibold text-[#3A232B]">
-              {writtenSnippets[0].name}:
-            </span>{' '}
-            “{writtenSnippets[0].review}”
+        ) : item.status === 'planned' && item.planned_date ? (
+          <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] font-medium text-[#C47318]">
+            <CalendarBlank size={11} weight="duotone" className="shrink-0" />
+            <span className="truncate">{formatShortDate(item.planned_date)}</span>
           </p>
-        ) : null}
-
-        {item.status !== 'done' && item.notes ? (
-          <p className="text-xs text-[#7A5C66] line-clamp-1">{item.notes}</p>
+        ) : item.place_name ? (
+          <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] font-medium text-[#7E686C]">
+            <MapPin size={11} weight="fill" className="shrink-0 text-[#E85D7A]" />
+            <span className="truncate">{item.place_name}</span>
+          </p>
+        ) : item.notes ? (
+          <p className="mt-1.5 line-clamp-1 text-[11px] text-[#7E686C]">
+            {item.notes}
+          </p>
         ) : null}
       </div>
     </div>

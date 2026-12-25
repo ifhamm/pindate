@@ -7,8 +7,10 @@ import {
   CheckCircle,
   Circle,
   Clock,
+  Compass,
   MapPin,
   NavigationArrow,
+  Path,
   Plus,
   Trash,
   WarningCircle,
@@ -235,7 +237,7 @@ export function ItineraryView({
           <button
             type="button"
             onClick={() => setSelectedId(null)}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#F3DCE4] bg-white px-3.5 py-1.5 font-display text-xs font-medium text-[#3A232B] shadow-soft-sm hover:bg-[#FFF7FA] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#EFE6E2] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2D1F22] shadow-paper-sm hover:bg-[#F9F5F2] cursor-pointer transition-colors"
           >
             <ArrowLeft size={14} weight="bold" />
             Daftar
@@ -248,7 +250,7 @@ export function ItineraryView({
               setSelectedId(null);
             }}
             aria-label="Hapus Itinerary"
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FFF0F5] px-3.5 py-1.5 font-display text-xs font-medium text-[#D94A6B] hover:bg-[#FFE0E9] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FFF0F4] px-3.5 py-1.5 text-xs font-semibold text-[#D94B69] hover:bg-[#FFE3EB] cursor-pointer transition-colors"
           >
             <Trash size={14} weight="duotone" />
             Hapus
@@ -256,17 +258,17 @@ export function ItineraryView({
         </div>
 
         <StickerCard className="p-4 space-y-1.5">
-          <h2 className="font-display text-xl font-semibold text-[#3A232B]">
+          <h2 className="text-lg font-bold tracking-[-0.025em] text-[#2D1F22]">
             {activeItinerary.title}
           </h2>
           {activeItinerary.trip_date ? (
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8A6A74]">
-              <CalendarBlank size={14} weight="duotone" className="text-[#F26A8D]" />
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7E686C]">
+              <CalendarBlank size={14} weight="duotone" className="text-[#E85D7A]" />
               {formatShortDate(activeItinerary.trip_date)}
             </p>
           ) : null}
           {activeItinerary.notes ? (
-            <p className="text-xs text-[#6E505A] leading-relaxed">
+            <p className="text-xs text-[#6E5B5F] leading-relaxed">
               {activeItinerary.notes}
             </p>
           ) : null}
@@ -281,7 +283,7 @@ export function ItineraryView({
                 latitude: r.lat,
                 longitude: r.lng,
                 number: r.index,
-                bgHex: r.stop.is_visited ? '#E6F5EC' : '#FFE2EB',
+                bgHex: r.stop.is_visited ? '#EAF7F0' : '#FFF0F4',
                 label: `${r.index}. ${r.label}`,
               }))}
               routePoints={routeStopsWithCoords.map((r) => ({
@@ -296,17 +298,17 @@ export function ItineraryView({
                 href={directionsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#FFE2EB] px-4 py-3 font-display text-sm font-semibold text-[#B83258] hover:bg-[#FFD4E2] transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#FFF0F4] px-4 py-3 text-sm font-semibold text-[#C8405D] hover:bg-[#FFE3EB] transition-colors"
               >
-                <NavigationArrow size={18} weight="duotone" />
+                <NavigationArrow size={17} weight="duotone" />
                 Buka Rute di Google Maps ({routeStopsWithCoords.length} titik)
               </a>
             ) : null}
           </div>
         ) : null}
 
-        <div className="flex items-center justify-between">
-          <h3 className="font-display text-sm font-semibold text-[#3A232B]">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-bold tracking-[-0.015em] text-[#2D1F22]">
             Pemberhentian ({activeStops.length})
           </h3>
           <StickerButton
@@ -324,12 +326,14 @@ export function ItineraryView({
         </div>
 
         {activeStops.length === 0 ? (
-          <StickerCard className="p-5 text-center space-y-1.5">
-            <p className="text-2xl" aria-hidden="true">🧭</p>
-            <p className="font-display text-sm font-semibold text-[#3A232B]">
+          <StickerCard className="p-5 text-center space-y-2">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFF0F4] text-[#E85D7A]">
+              <Compass size={22} weight="duotone" />
+            </div>
+            <p className="text-sm font-bold text-[#2D1F22]">
               Belum ada titik pemberhentian
             </p>
-            <p className="text-xs text-[#8A6A74]">
+            <p className="text-xs text-[#7E686C]">
               Ketuk &ldquo;Tambah Stop&rdquo; untuk menyusun urutan tempat dari Wishlist atau lokasi baru.
             </p>
           </StickerCard>
@@ -362,10 +366,10 @@ export function ItineraryView({
               return (
                 <div key={stop.id} className="space-y-1.5">
                   <div
-                    className={`rounded-[22px] border p-3.5 shadow-soft flex items-start gap-3 transition-colors ${
+                    className={`rounded-[16px] border p-3.5 shadow-paper flex items-start gap-3 transition-colors ${
                       stop.is_visited
-                        ? 'bg-[#F6FBF8] border-[#CBEAD7]'
-                        : 'bg-white border-[#F3DCE4]'
+                        ? 'bg-[#EAF7F0]/70 border-[#CDE7D9]'
+                        : 'bg-white border-[#EFE6E2]'
                     }`}
                   >
                     <button
@@ -373,7 +377,7 @@ export function ItineraryView({
                       onClick={() => void onToggleVisited(stop)}
                       aria-label={stop.is_visited ? 'Tandai belum dikunjungi' : 'Tandai selesai'}
                       className={`mt-0.5 shrink-0 cursor-pointer transition-colors ${
-                        stop.is_visited ? 'text-[#2B7A50]' : 'text-[#C8AEB8] hover:text-[#F26A8D]'
+                        stop.is_visited ? 'text-[#2F7D57]' : 'text-[#C8B5B0] hover:text-[#E85D7A]'
                       }`}
                     >
                       {stop.is_visited ? (
@@ -394,20 +398,20 @@ export function ItineraryView({
                         ) : null}
                       </div>
                       <h4
-                        className={`font-display text-sm font-semibold text-[#3A232B] ${
+                        className={`text-sm font-semibold text-[#2D1F22] ${
                           stop.is_visited ? 'line-through opacity-60' : ''
                         }`}
                       >
                         {title}
                       </h4>
                       {stop.place_name && stop.place_name !== title ? (
-                        <p className="text-[11px] font-medium text-[#8A6A74] flex items-center gap-1">
-                          <MapPin size={12} weight="fill" className="text-[#F26A8D]" />
+                        <p className="text-[11px] font-medium text-[#7E686C] flex items-center gap-1">
+                          <MapPin size={12} weight="fill" className="text-[#E85D7A]" />
                           {stop.place_name}
                         </p>
                       ) : null}
                       {stop.notes ? (
-                        <p className="text-xs text-[#6E505A]">{stop.notes}</p>
+                        <p className="text-xs text-[#6E5B5F]">{stop.notes}</p>
                       ) : null}
                     </div>
 
@@ -417,7 +421,7 @@ export function ItineraryView({
                         disabled={idx === 0}
                         onClick={() => void onMoveStop(activeItinerary.id, stop.id, 'up')}
                         aria-label="Naikkan urutan"
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#F3DCE4] bg-[#FFF7FA] text-[#6E505A] hover:bg-[#FFE2EB] disabled:opacity-35 cursor-pointer transition-colors"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#EFE6E2] bg-[#F9F5F2] text-[#6E5B5F] hover:bg-[#FFF0F4] hover:text-[#C8405D] disabled:opacity-35 cursor-pointer transition-colors"
                       >
                         <ArrowUp size={13} weight="bold" />
                       </button>
@@ -426,7 +430,7 @@ export function ItineraryView({
                         disabled={idx === activeStops.length - 1}
                         onClick={() => void onMoveStop(activeItinerary.id, stop.id, 'down')}
                         aria-label="Turunkan urutan"
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#F3DCE4] bg-[#FFF7FA] text-[#6E505A] hover:bg-[#FFE2EB] disabled:opacity-35 cursor-pointer transition-colors"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#EFE6E2] bg-[#F9F5F2] text-[#6E5B5F] hover:bg-[#FFF0F4] hover:text-[#C8405D] disabled:opacity-35 cursor-pointer transition-colors"
                       >
                         <ArrowDown size={13} weight="bold" />
                       </button>
@@ -434,7 +438,7 @@ export function ItineraryView({
                         type="button"
                         onClick={() => void onDeleteStop(stop.id)}
                         aria-label="Hapus stop"
-                        className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FFF0F5] text-[#D94A6B] hover:bg-[#FFE0E9] cursor-pointer transition-colors"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FFF0F4] text-[#D94B69] hover:bg-[#FFE3EB] cursor-pointer transition-colors"
                       >
                         <Trash size={13} weight="duotone" />
                       </button>
@@ -442,8 +446,8 @@ export function ItineraryView({
                   </div>
 
                   {legDistance ? (
-                    <p className="pl-9 text-[11px] font-medium text-[#8A6A74]">
-                      ↳ {legDistance} ke pemberhentian berikutnya
+                    <p className="pl-9 text-[11px] font-medium text-[#7E686C]">
+                      {legDistance} ke pemberhentian berikutnya
                     </p>
                   ) : null}
                 </div>
@@ -460,24 +464,24 @@ export function ItineraryView({
             <StickerButton
               type="submit"
               form="add-stop-form"
-              variant="plush"
+              variant="tactile"
               size="lg"
               loading={submitting}
-              className="w-full rounded-2xl py-3.5"
+              className="w-full rounded-xl py-3"
             >
               Masukkan ke Rute
             </StickerButton>
           }
         >
           <form id="add-stop-form" onSubmit={handleAddStop} className="space-y-4">
-            <div className="grid grid-cols-2 gap-1 rounded-full bg-[#FDEBF1] p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#F7F1EE] p-1">
               <button
                 type="button"
                 onClick={() => setStopMode('item')}
-                className={`rounded-full py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
+                className={`rounded-lg py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
                   stopMode === 'item'
-                    ? 'bg-white text-[#3A232B] font-semibold shadow-soft-sm'
-                    : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
+                    ? 'bg-white text-[#2D1F22] font-semibold shadow-paper-sm'
+                    : 'text-[#8F7B7F] font-medium hover:text-[#2D1F22]'
                 }`}
               >
                 Dari Wishlist
@@ -485,10 +489,10 @@ export function ItineraryView({
               <button
                 type="button"
                 onClick={() => setStopMode('custom')}
-                className={`rounded-full py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
+                className={`rounded-lg py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
                   stopMode === 'custom'
-                    ? 'bg-white text-[#3A232B] font-semibold shadow-soft-sm'
-                    : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
+                    ? 'bg-white text-[#2D1F22] font-semibold shadow-paper-sm'
+                    : 'text-[#8F7B7F] font-medium hover:text-[#2D1F22]'
                 }`}
               >
                 Lokasi Custom
@@ -496,7 +500,7 @@ export function ItineraryView({
             </div>
 
             {formError ? (
-              <div className="rounded-2xl bg-[#FFF0F5] px-3.5 py-2.5 text-xs font-semibold text-[#B83258] flex items-center gap-2">
+              <div className="rounded-xl bg-[#FFF0F4] px-3.5 py-2.5 text-xs font-semibold text-[#C8405D] flex items-center gap-2">
                 <WarningCircle size={15} weight="duotone" className="shrink-0" />
                 {formError}
               </div>
@@ -504,13 +508,13 @@ export function ItineraryView({
 
             {stopMode === 'item' ? (
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[#6E505A]">
+                <label className="text-[11.5px] font-semibold text-[#7E686C]">
                   Pilih Item Space
                 </label>
                 <select
                   value={pickedItemId}
                   onChange={(e) => setPickedItemId(e.target.value)}
-                  className="w-full rounded-2xl border border-[#F3DCE4] bg-[#FFF7FA] px-4 py-3 text-sm font-medium text-[#3A232B] focus:bg-white focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
+                  className="w-full rounded-xl border border-[#EFE6E2] bg-[#F9F5F2] px-3.5 py-2.5 text-sm font-medium text-[#2D1F22] focus:bg-white focus:border-[#E85D7A] focus:ring-2 focus:ring-[#E85D7A]/15 outline-none transition"
                   required
                 >
                   <option value="">-- Pilih item --</option>
@@ -524,7 +528,7 @@ export function ItineraryView({
             ) : (
               <>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-[#6E505A]">
+                  <label className="text-[11.5px] font-semibold text-[#7E686C]">
                     Nama Tempat / Aktivitas
                   </label>
                   <StickerInput
@@ -544,7 +548,7 @@ export function ItineraryView({
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#6E505A]">
+              <label className="text-[11.5px] font-semibold text-[#7E686C]">
                 Jam Kunjungan (opsional)
               </label>
               <StickerInput
@@ -555,7 +559,7 @@ export function ItineraryView({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#6E505A]">
+              <label className="text-[11.5px] font-semibold text-[#7E686C]">
                 Catatan (opsional)
               </label>
               <StickerInput
@@ -575,10 +579,10 @@ export function ItineraryView({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="font-display text-xl font-semibold text-[#3A232B]">
+          <h1 className="text-lg font-bold tracking-[-0.025em] text-[#2D1F22]">
             Itinerary
           </h1>
-          <p className="text-xs text-[#8A6A74]">
+          <p className="text-xs text-[#7E686C]">
             Susun rute jalan berurutan &amp; sinkron bareng anggota Space.
           </p>
         </div>
@@ -598,7 +602,10 @@ export function ItineraryView({
       </div>
 
       {error ? (
-        <StickerCard tone="pink" className="p-3.5 text-xs font-semibold text-[#B83258] flex items-center gap-2">
+        <StickerCard
+          tone="pink"
+          className="p-3.5 text-xs font-semibold text-[#C8405D] flex items-center gap-2"
+        >
           <WarningCircle size={16} weight="duotone" className="shrink-0" />
           {error}
         </StickerCard>
@@ -609,22 +616,24 @@ export function ItineraryView({
           {[1, 2].map((n) => (
             <div
               key={n}
-              className="h-24 rounded-[22px] border border-[#F3DCE4] bg-white animate-pulse"
+              className="h-24 rounded-[18px] border border-[#EFE6E2] bg-white animate-pulse"
             />
           ))}
         </div>
       ) : itineraries.length === 0 ? (
         <StickerCard className="p-6 text-center space-y-3">
-          <p className="text-3xl" aria-hidden="true">🗺️</p>
-          <h2 className="font-display text-lg font-semibold text-[#3A232B]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF0F4] text-[#E85D7A]">
+            <Path size={24} weight="duotone" />
+          </div>
+          <h2 className="text-[17px] font-bold tracking-[-0.025em] text-[#2D1F22]">
             Belum ada rencana rute
           </h2>
-          <p className="text-sm text-[#8A6A74] leading-relaxed">
+          <p className="text-sm text-[#7E686C] leading-relaxed">
             Buat Itinerary pertamamu untuk menyusun urutan tempat makan, ngopi, dan jalan!
           </p>
           <StickerButton
             type="button"
-            variant="plush"
+            variant="tactile"
             onClick={() => setCreateOpen(true)}
           >
             <Plus size={16} weight="bold" />
@@ -648,20 +657,23 @@ export function ItineraryView({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') setSelectedId(itin.id);
                 }}
-                className="p-4 cursor-pointer transition hover:border-[#F26A8D]/40 active:scale-[0.99] space-y-2"
+                className="p-4 cursor-pointer transition hover:border-[#E85D7A]/40 active:scale-[0.99] space-y-2"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-display text-base font-semibold text-[#3A232B]">
+                  <h3 className="text-[15px] font-bold tracking-[-0.015em] text-[#2D1F22]">
                     {itin.title}
                   </h3>
                   <StickerBadge tone="sage">
-                    {visited}/{count} stop
+                    <span className="tabular-nums">
+                      {visited}/{count}
+                    </span>{' '}
+                    stop
                   </StickerBadge>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#8A6A74]">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#7E686C]">
                   {itin.trip_date ? (
                     <span className="inline-flex items-center gap-1">
-                      <CalendarBlank size={13} weight="duotone" className="text-[#F26A8D]" />
+                      <CalendarBlank size={13} weight="duotone" className="text-[#E85D7A]" />
                       {formatShortDate(itin.trip_date)}
                     </span>
                   ) : (
@@ -682,10 +694,10 @@ export function ItineraryView({
           <StickerButton
             type="submit"
             form="create-itinerary-form"
-            variant="plush"
+            variant="tactile"
             size="lg"
             loading={submitting}
-            className="w-full rounded-2xl py-3.5"
+            className="w-full rounded-xl py-3"
           >
             Simpan Itinerary
           </StickerButton>
@@ -693,14 +705,14 @@ export function ItineraryView({
       >
         <form id="create-itinerary-form" onSubmit={handleCreateItinerary} className="space-y-4">
           {formError ? (
-            <div className="rounded-2xl bg-[#FFF0F5] px-3.5 py-2.5 text-xs font-semibold text-[#B83258] flex items-center gap-2">
+            <div className="rounded-xl bg-[#FFF0F4] px-3.5 py-2.5 text-xs font-semibold text-[#C8405D] flex items-center gap-2">
               <WarningCircle size={15} weight="duotone" className="shrink-0" />
               {formError}
             </div>
           ) : null}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#6E505A]">
+            <label className="text-[11.5px] font-semibold text-[#7E686C]">
               Judul Rute
             </label>
             <StickerInput
@@ -715,7 +727,7 @@ export function ItineraryView({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#6E505A]">
+            <label className="text-[11.5px] font-semibold text-[#7E686C]">
               Tanggal (opsional)
             </label>
             <StickerInput
@@ -726,7 +738,7 @@ export function ItineraryView({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#6E505A]">
+            <label className="text-[11.5px] font-semibold text-[#7E686C]">
               Catatan (opsional)
             </label>
             <textarea
@@ -734,7 +746,7 @@ export function ItineraryView({
               placeholder="Misal: kumpul jam 1 siang, bawa kamera..."
               value={newNotes}
               onChange={(e) => setNewNotes(e.target.value)}
-              className="w-full rounded-2xl border border-[#F3DCE4] bg-[#FFF7FA] px-4 py-3 text-sm text-[#3A232B] placeholder:text-[#8A6A74]/70 focus:bg-white focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
+              className="w-full rounded-xl border border-[#EFE6E2] bg-[#F9F5F2] px-3.5 py-2.5 text-sm text-[#2D1F22] placeholder:text-[#7E686C]/70 focus:bg-white focus:border-[#E85D7A] focus:ring-2 focus:ring-[#E85D7A]/15 outline-none transition"
             />
           </div>
         </form>

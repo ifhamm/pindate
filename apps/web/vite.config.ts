@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: 'PinDate',
         description:
           'Simpan & rencanakan rekomendasi TikTok dan Instagram bersama pasangan atau teman.',
-        theme_color: '#FFF5F8',
-        background_color: '#FFF5F8',
+        theme_color: '#FDFBF7',
+        background_color: '#FDFBF7',
         display: 'standalone',
         orientation: 'portrait',
         scope: '/',
@@ -47,7 +47,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2}'],
       },
     }),
   ],

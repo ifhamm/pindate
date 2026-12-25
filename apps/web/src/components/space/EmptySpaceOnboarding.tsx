@@ -9,18 +9,18 @@ export function EmptySpaceOnboarding() {
   const [modalMode, setModalMode] = useState<SpaceModalMode | null>(null);
 
   return (
-    <main className="min-h-dvh bg-[#FFF5F8] px-5 py-10 flex items-center justify-center safe-top safe-bottom">
+    <main className="min-h-dvh stationery-canvas px-5 py-10 flex items-center justify-center safe-top safe-bottom">
       <div className="w-full max-w-sm space-y-4">
         <StickerCard className="p-6 text-center space-y-4">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-[#FFE2EB] text-[#F26A8D]">
-            <UsersThree size={34} weight="duotone" />
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFF0F4] text-[#E85D7A]">
+            <UsersThree size={32} weight="duotone" />
           </div>
 
           <div className="space-y-1.5">
-            <h1 className="font-display text-2xl font-semibold text-[#3A232B]">
+            <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#2D1F22]">
               Hai, {profile?.display_name ?? 'Teman'}!
             </h1>
-            <p className="text-sm text-[#8A6A74] leading-relaxed">
+            <p className="text-sm text-[#7E686C] leading-relaxed">
               Buat Space pertama untuk mulai menyimpan tautan TikTok &amp; Instagram, atau gabung ke Space pasanganmu lewat kode undangan.
             </p>
           </div>
@@ -28,12 +28,12 @@ export function EmptySpaceOnboarding() {
           <div className="space-y-2.5 pt-1">
             <StickerButton
               type="button"
-              variant="plush"
+              variant="tactile"
               size="lg"
-              className="w-full rounded-2xl py-3.5"
+              className="w-full rounded-xl py-3"
               onClick={() => setModalMode('create')}
             >
-              <Plus size={19} weight="bold" />
+              <Plus size={18} weight="bold" />
               Buat Space Baru
             </StickerButton>
             <StickerButton
@@ -43,20 +43,20 @@ export function EmptySpaceOnboarding() {
               className="w-full"
               onClick={() => setModalMode('join')}
             >
-              <Key size={19} weight="duotone" className="text-[#F26A8D]" />
+              <Key size={18} weight="duotone" className="text-[#E85D7A]" />
               Gabung Pakai Kode Undangan
             </StickerButton>
           </div>
 
-          <div className="pt-3 border-t border-[#F5E6EC] flex items-center justify-between text-xs font-medium text-[#8A6A74]">
+          <div className="pt-3 border-t border-[#EFE6E2] flex items-center justify-between text-xs font-medium text-[#7E686C]">
             <span className="inline-flex items-center gap-1">
-              <Sparkle size={14} weight="fill" className="text-[#F26A8D]" />
+              <Sparkle size={14} weight="fill" className="text-[#E85D7A]" />
               Multi-user realtime
             </span>
             <button
               type="button"
               onClick={() => void signOut()}
-              className="inline-flex items-center gap-1 font-semibold text-[#B83258] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 font-semibold text-[#C8405D] hover:underline cursor-pointer"
             >
               <SignOut size={14} weight="duotone" />
               Keluar

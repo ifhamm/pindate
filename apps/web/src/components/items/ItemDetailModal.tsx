@@ -27,6 +27,7 @@ import {
   StickerButton,
   StickerInput,
 } from '../ui/StickerPrimitives.tsx';
+import { ItemThumbnail, STATUS_STAMP_META } from './ItemCard.tsx';
 
 interface ItemDetailModalProps {
   item: WishlistItem | null;
@@ -42,6 +43,11 @@ interface ItemDetailModalProps {
   onDeleteReview: (reviewId: string) => Promise<{ error: string | null }>;
 }
 
+const STICKY_TAPE_TINTS = [
+  'rgba(248, 178, 198, 0.58)',
+  'rgba(176, 222, 198, 0.58)',
+] as const;
+
 function ReviewAvatar({
   name,
   avatarUrl,
@@ -56,14 +62,14 @@ function ReviewAvatar({
         src={avatarUrl}
         alt={name}
         referrerPolicy="no-referrer"
-        className="h-8 w-8 shrink-0 rounded-full object-cover bg-[#FFE2EB]"
+        className="h-7 w-7 shrink-0 rounded-full object-cover bg-[#FFF0F4]"
       />
     );
   }
   return (
     <span
       aria-hidden="true"
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFE2EB] font-display text-xs font-semibold text-[#B83258]"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FFF0F4] text-xs font-bold text-[#C8405D]"
     >
       {initial}
     </span>
@@ -71,9 +77,9 @@ function ReviewAvatar({
 }
 
 const STATUS_OPTIONS = [
-  { id: 'wishlist' as const, label: 'Wishlist', activeClass: 'text-[#C94568]' },
-  { id: 'planned' as const, label: 'Rencana', activeClass: 'text-[#B86A14]' },
-  { id: 'done' as const, label: 'Selesai', activeClass: 'text-[#2B7A50]' },
+  { id: 'wishlist' as const, label: 'Wishlist', activeClass: 'text-[#D94B69]' },
+  { id: 'planned' as const, label: 'Rencana', activeClass: 'text-[#C47318]' },
+  { id: 'done' as const, label: 'Selesai', activeClass: 'text-[#2F7D57]' },
 ];
 
 export function ItemDetailModal({
@@ -93,6 +99,7 @@ export function ItemDetailModal({
   const [aiNotice, setAiNotice] = useState<string | null>(null);
   const [category, setCategory] = useState<ItemCategory>('lainnya');
   const [status, setStatus] = useState<ItemStatus>('wishlist');
+  const [stampKey, setStampKey] = useState(0);
   const [plannedDate, setPlannedDate] = useState('');
   const [notes, setNotes] = useState('');
   const [rating, setRating] = useState<number | null>(null);
@@ -125,6 +132,7 @@ export function ItemDetailModal({
     setTitle(item.title);
     setCategory(item.category);
     setStatus(initialStatusOverride ?? item.status);
+    setStampKey(0);
     setPlannedDate(item.planned_date ?? '');
     setNotes(item.notes ?? '');
     setRating(own ? own.rating : useLegacyOwn ? item.rating : null);
@@ -147,6 +155,14 @@ export function ItemDetailModal({
 
   const openUrl = item.canonical_url ?? item.original_url;
   const otherReviewsCount = reviews.filter((r) => r.user_id !== user?.id).length;
+  const stampMeta = STATUS_STAMP_META[status];
+
+  function handleStatusChange(nextStatus: ItemStatus) {
+    if (nextStatus !== status) {
+      setStatus(nextStatus);
+      setStampKey((k) => k + 1);
+    }
+  }
 
   async function handleAiEnrich() {
     if (!item || !session?.access_token) return;
@@ -187,8 +203,8 @@ export function ItemDetailModal({
             ? `AI gagal: ${ai.error}`
             : 'AI belum menemukan info tambahan dari teks item ini.'
           : ai.place
-            ? `✨ AI melengkapi deskripsi & pin lokasi (${ai.place.place_name})!`
-            : '✨ AI merapikan judul & deskripsi!'
+            ? `AI melengkapi deskripsi & pin lokasi (${ai.place.place_name})!`
+            : 'AI merapikan judul & deskripsi!'
       );
     } finally {
       setEnriching(false);
@@ -306,32 +322,30 @@ export function ItemDetailModal({
       <StickerButton
         type="submit"
         form="item-detail-form"
-        variant="plush"
+        variant="tactile"
         size="lg"
         loading={saving}
-        className="flex-1 rounded-2xl py-3.5"
+        className="flex-1 rounded-xl py-3 text-sm font-semibold"
       >
         Simpan Perubahan
       </StickerButton>
       {confirmDelete ? (
-        <StickerButton
+        <button
           type="button"
-          variant="danger"
-          size="lg"
-          loading={deleting}
+          disabled={deleting}
           onClick={() => void handleDelete()}
-          className="shrink-0"
+          className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#D94B69] px-3.5 text-xs font-semibold text-white hover:bg-[#C83B59] transition-colors cursor-pointer disabled:opacity-55"
         >
-          Yakin Hapus
-        </StickerButton>
+          {deleting ? 'Menghapus...' : 'Yakin Hapus'}
+        </button>
       ) : (
         <button
           type="button"
           aria-label="Hapus item"
           onClick={() => setConfirmDelete(true)}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FFF0F5] text-[#D94A6B] hover:bg-[#FFE0E9] transition-colors cursor-pointer"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFF0F4] text-[#D94B69] hover:bg-[#FFE3EB] transition-colors cursor-pointer"
         >
-          <Trash size={19} weight="duotone" />
+          <Trash size={18} weight="duotone" />
         </button>
       )}
     </div>
@@ -342,260 +356,314 @@ export function ItemDetailModal({
       open={Boolean(item)}
       onClose={onClose}
       title="Detail & Rencana"
+      hideHeader
       footer={footer}
     >
-      <form id="item-detail-form" onSubmit={handleSave} className="space-y-6">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F5] px-3 py-1 text-xs font-semibold text-[#B83258] whitespace-nowrap">
-            {item.platform === 'instagram' ? (
-              <InstagramLogo size={14} weight="duotone" />
-            ) : (
-              <TiktokLogo size={14} weight="duotone" />
-            )}
-            {item.platform === 'instagram' ? 'Instagram' : 'TikTok'}
-          </span>
-
-          <a
-            href={openUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#F3DCE4] bg-white px-3 py-1 text-xs font-semibold text-[#3A232B] hover:bg-[#FFF7FA] transition-colors"
-          >
-            Buka Link
-            <ArrowSquareOut size={14} weight="duotone" className="text-[#8A6A74]" />
-          </a>
-        </div>
-
-        {error ? (
-          <div className="rounded-2xl bg-[#FFF0F5] px-4 py-3 text-xs font-semibold text-[#B83258] flex items-start gap-2">
-            <WarningCircle size={16} weight="duotone" className="mt-0.5 shrink-0" />
-            <span>{error}</span>
-          </div>
-        ) : null}
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <label className="text-xs font-semibold text-[#6E505A]">Judul</label>
-            <button
-              type="button"
-              disabled={enriching}
-              onClick={() => void handleAiEnrich()}
-              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-full bg-[#FFE2EB] px-3 py-1 text-xs font-medium text-[#B83258] hover:bg-[#FFD4E2] transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <Sparkle size={12} weight="fill" />
-              {enriching ? 'AI bekerja...' : 'Rapikan & Cari Peta (AI)'}
-            </button>
-          </div>
-          <StickerInput
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={300}
-            required
+      <form id="item-detail-form" onSubmit={handleSave}>
+        <div className="relative h-48 sm:h-56 w-full overflow-hidden bg-[#F9F5F2]">
+          <ItemThumbnail
+            thumbnailUrl={item.thumbnail_url}
+            sourceUrl={openUrl}
+            title={title || item.title}
+            category={category}
+            platform={item.platform}
+            loading="eager"
+            className="h-full w-full"
           />
-          {aiNotice ? (
-            <p className="rounded-xl bg-[#E6F5EC] px-3 py-2 text-xs font-medium text-[#2B7A50]">
-              {aiNotice}
-            </p>
-          ) : null}
-        </div>
 
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-[#6E505A]">Kategori</label>
-          <div className="flex flex-wrap gap-2">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategory(cat.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs whitespace-nowrap cursor-pointer transition-colors ${
-                  category === cat.id
-                    ? 'bg-[#FFE2EB] text-[#B83258] ring-1 ring-[#F26A8D]/40 font-semibold'
-                    : 'bg-[#FFF7FA] border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
-                }`}
-              >
-                {cat.emoji} {cat.label}
-              </button>
-            ))}
-          </div>
-        </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#2D1F22]/55 via-[#2D1F22]/15 to-transparent"
+          />
 
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-[#6E505A]">Status</label>
-          <div className="grid grid-cols-3 gap-1 rounded-full bg-[#FDEBF1] p-1">
-            {STATUS_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setStatus(opt.id)}
-                className={`rounded-full py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
-                  status === opt.id
-                    ? `bg-white shadow-soft-sm font-semibold ${opt.activeClass}`
-                    : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 h-1 w-10 rounded-full bg-white/75 sm:hidden"
+          />
 
-        {status === 'planned' ? (
-          <div className="space-y-3.5 rounded-2xl bg-[#FFF7FA] p-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#6E505A]">
-                Tanggal Rencana
-              </label>
-              <input
-                type="date"
-                value={plannedDate}
-                onChange={(e) => setPlannedDate(e.target.value)}
-                className="w-full rounded-xl border border-[#F3DCE4] bg-white px-3.5 py-2.5 text-sm font-medium text-[#3A232B] focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[#6E505A]">
-                Catatan Tambahan
-              </label>
-              <textarea
-                rows={2}
-                placeholder="Bawa jaket, reservasi dulu, atau patungan..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-xl border border-[#F3DCE4] bg-white px-3.5 py-2.5 text-sm text-[#3A232B] placeholder:text-[#8A6A74]/70 focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
-              />
-            </div>
-          </div>
-        ) : null}
-
-        {status === 'done' ? (
-          <div className="space-y-6">
-            <div className="space-y-3 rounded-2xl bg-[#FFF7FA] p-4">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-semibold text-[#6E505A]">
-                  Rating & Ulasan Kamu
-                </label>
-                {myReview ? (
-                  <button
-                    type="button"
-                    disabled={deletingReview}
-                    onClick={() => void handleDeleteMyReview()}
-                    className="text-xs font-medium text-[#C94568] hover:underline whitespace-nowrap cursor-pointer disabled:opacity-50"
-                  >
-                    {deletingReview ? 'Menghapus...' : 'Hapus ulasanku'}
-                  </button>
-                ) : null}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() =>
-                      setRating((prev) => (prev === star ? null : star))
-                    }
-                    aria-label={`Beri ${star} bintang`}
-                    className="p-0.5 cursor-pointer transition-transform hover:scale-110 active:scale-95"
-                  >
-                    <Star
-                      size={28}
-                      weight="fill"
-                      className={
-                        star <= (rating ?? 0)
-                          ? 'text-[#F6B24C]'
-                          : 'text-[#ECD8DF]'
-                      }
-                    />
-                  </button>
-                ))}
-              </div>
-
-              <textarea
-                rows={2}
-                placeholder="Worth it banget gak? Menu favorit menurut kamu?"
-                value={review}
-                onChange={(e) => setReview(e.target.value)}
-                maxLength={1000}
-                className="w-full rounded-xl border border-[#F3DCE4] bg-white px-3.5 py-2.5 text-sm text-[#3A232B] placeholder:text-[#8A6A74]/70 focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
-              />
-            </div>
-
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#6E505A]">
-                <UsersThree size={15} weight="duotone" className="text-[#F26A8D]" />
-                <span>Ulasan Anggota Space ({reviews.length})</span>
-              </div>
-
-              {reviews.length === 0 ? (
-                <p className="text-xs text-[#8A6A74] leading-relaxed">
-                  Belum ada ulasan tersimpan. Isi rating & ulasanmu di atas — pasangan atau teman satu Space juga bisa menambahkan versinya sendiri!
-                </p>
+          <div className="absolute bottom-3 left-3.5 flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/92 backdrop-blur-sm px-2.5 py-1 text-[11px] font-semibold text-[#2D1F22] shadow-paper-sm">
+              {item.platform === 'instagram' ? (
+                <InstagramLogo size={13} weight="duotone" className="text-[#E85D7A]" />
               ) : (
-                <div className="divide-y divide-[#F5E6EC]">
-                  {reviews.map((rev) => {
-                    const isMine = Boolean(user && rev.user_id === user.id);
-                    const displayName =
-                      rev.profile?.display_name?.trim() || 'Anggota';
-                    return (
-                      <div key={rev.id} className="py-3 first:pt-1 last:pb-0 space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <ReviewAvatar
-                              name={displayName}
-                              avatarUrl={rev.profile?.avatar_url}
-                            />
-                            <span className="truncate font-display text-xs font-semibold text-[#3A232B]">
-                              {displayName}
-                              {isMine ? ' (Kamu)' : ''}
-                            </span>
-                          </div>
-                          {rev.rating ? (
-                            <div
-                              className="flex items-center gap-0.5 shrink-0"
-                              aria-label={`${rev.rating} dari 5 bintang`}
-                            >
-                              {[1, 2, 3, 4, 5].map((star) => (
-                                <Star
-                                  key={star}
-                                  size={13}
-                                  weight="fill"
-                                  className={
-                                    star <= (rev.rating ?? 0)
-                                      ? 'text-[#F6B24C]'
-                                      : 'text-[#ECD8DF]'
-                                  }
-                                />
-                              ))}
-                            </div>
-                          ) : null}
-                        </div>
-                        {rev.review ? (
-                          <p className="text-xs text-[#6E505A] pl-[42px] leading-relaxed">
-                            “{rev.review}”
-                          </p>
-                        ) : null}
-                      </div>
-                    );
-                  })}
+                <TiktokLogo size={13} weight="duotone" className="text-[#2D1F22]" />
+              )}
+              {item.platform === 'instagram' ? 'Instagram' : 'TikTok'}
+            </span>
 
-                  {otherReviewsCount === 0 ? (
-                    <p className="pt-2.5 text-[11px] text-[#8A6A74]">
-                      Anggota lain di Space ini juga bisa memberi rating & ulasannya sendiri.
-                    </p>
+            <a
+              href={openUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/92 backdrop-blur-sm px-2.5 py-1 text-[11px] font-semibold text-[#2D1F22] hover:bg-white shadow-paper-sm transition-colors"
+            >
+              Buka Link
+              <ArrowSquareOut size={13} weight="duotone" className="text-[#7E686C]" />
+            </a>
+          </div>
+
+          <span
+            key={`${item.id}-${status}-${stampKey}`}
+            style={{ color: stampMeta.color, backgroundColor: stampMeta.bg }}
+            className="ink-stamp animate-stamp-down pointer-events-none absolute bottom-3 right-3.5 inline-block rounded-[5px] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] leading-none"
+          >
+            {stampMeta.label}
+          </span>
+        </div>
+
+        <div className="p-5 space-y-6">
+          {error ? (
+            <div className="rounded-xl bg-[#FFF0F4] px-3.5 py-2.5 text-xs font-semibold text-[#C8405D] flex items-start gap-2">
+              <WarningCircle size={16} weight="duotone" className="mt-0.5 shrink-0" />
+              <span>{error}</span>
+            </div>
+          ) : null}
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-[11.5px] font-semibold text-[#7E686C]">
+                Judul
+              </label>
+              <button
+                type="button"
+                disabled={enriching}
+                onClick={() => void handleAiEnrich()}
+                className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-full bg-[#FFF0F4] px-3 py-1 text-xs font-semibold text-[#C8405D] hover:bg-[#FFE3EB] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Sparkle size={12} weight="fill" />
+                {enriching ? 'AI bekerja...' : 'Rapikan & Cari Peta (AI)'}
+              </button>
+            </div>
+            <StickerInput
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={300}
+              required
+            />
+            {aiNotice ? (
+              <p className="rounded-xl bg-[#EAF7F0] px-3 py-2 text-xs font-medium text-[#2F7D57]">
+                {aiNotice}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-[11.5px] font-semibold text-[#7E686C]">
+              Kategori
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategory(cat.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                    category === cat.id
+                      ? 'bg-[#2D1F22] text-white'
+                      : 'bg-[#F9F5F2] border border-[#EFE6E2] text-[#6E5B5F] hover:border-[#E85D7A]/40'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-[11.5px] font-semibold text-[#7E686C]">
+              Status
+            </label>
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#F7F1EE] p-1">
+              {STATUS_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleStatusChange(opt.id)}
+                  className={`rounded-lg py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
+                    status === opt.id
+                      ? `bg-white shadow-paper-sm font-semibold ${opt.activeClass}`
+                      : 'text-[#8F7B7F] font-medium hover:text-[#2D1F22]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {status === 'planned' ? (
+            <div className="border-t border-[#EFE6E2] pt-5 space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-[11.5px] font-semibold text-[#7E686C]">
+                  Tanggal Rencana
+                </label>
+                <input
+                  type="date"
+                  value={plannedDate}
+                  onChange={(e) => setPlannedDate(e.target.value)}
+                  className="w-full rounded-xl border border-[#EFE6E2] bg-[#F9F5F2] px-3.5 py-2.5 text-sm font-medium text-[#2D1F22] focus:bg-white focus:border-[#E85D7A] focus:ring-2 focus:ring-[#E85D7A]/15 outline-none transition"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11.5px] font-semibold text-[#7E686C]">
+                  Catatan Tambahan
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Bawa jaket, reservasi dulu, atau patungan..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full rounded-xl border border-[#EFE6E2] bg-[#F9F5F2] px-3.5 py-2.5 text-sm text-[#2D1F22] placeholder:text-[#7E686C]/70 focus:bg-white focus:border-[#E85D7A] focus:ring-2 focus:ring-[#E85D7A]/15 outline-none transition"
+                />
+              </div>
+            </div>
+          ) : null}
+
+          {status === 'done' ? (
+            <>
+              <div className="border-t border-[#EFE6E2] pt-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11.5px] font-semibold text-[#7E686C]">
+                    Rating &amp; Ulasan Kamu
+                  </label>
+                  {myReview ? (
+                    <button
+                      type="button"
+                      disabled={deletingReview}
+                      onClick={() => void handleDeleteMyReview()}
+                      className="text-xs font-semibold text-[#D94B69] hover:underline whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    >
+                      {deletingReview ? 'Menghapus...' : 'Hapus ulasanku'}
+                    </button>
                   ) : null}
                 </div>
-              )}
-            </div>
-          </div>
-        ) : null}
 
-        <LocationPicker
-          value={location}
-          onChange={setLocation}
-          userCoords={userCoords}
-          emoji={(CATEGORIES.find((c) => c.id === category) ?? CATEGORIES[4]).emoji}
-        />
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() =>
+                        setRating((prev) => (prev === star ? null : star))
+                      }
+                      aria-label={`Beri ${star} bintang`}
+                      className="p-0.5 cursor-pointer transition-transform hover:scale-110 active:scale-95"
+                    >
+                      <Star
+                        size={28}
+                        weight="fill"
+                        className={
+                          star <= (rating ?? 0)
+                            ? 'text-[#F2AE30]'
+                            : 'text-[#E8DFDC]'
+                        }
+                      />
+                    </button>
+                  ))}
+                </div>
+
+                <textarea
+                  rows={2}
+                  placeholder="Worth it banget gak? Menu favorit menurut kamu?"
+                  value={review}
+                  onChange={(e) => setReview(e.target.value)}
+                  maxLength={1000}
+                  className="w-full rounded-xl border border-[#EFE6E2] bg-[#F9F5F2] px-3.5 py-2.5 text-sm text-[#2D1F22] placeholder:text-[#7E686C]/70 focus:bg-white focus:border-[#E85D7A] focus:ring-2 focus:ring-[#E85D7A]/15 outline-none transition"
+                />
+              </div>
+
+              <div className="border-t border-[#EFE6E2] pt-5 space-y-3.5">
+                <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#7E686C]">
+                  <UsersThree size={15} weight="duotone" className="text-[#E85D7A]" />
+                  <span>Ulasan Anggota Space ({reviews.length})</span>
+                </div>
+
+                {reviews.length === 0 ? (
+                  <p className="text-xs text-[#7E686C] leading-relaxed">
+                    Belum ada ulasan tersimpan. Isi rating &amp; ulasanmu di atas — pasangan atau teman satu Space juga bisa menambahkan versinya sendiri!
+                  </p>
+                ) : (
+                  <div className="space-y-3.5">
+                    {reviews.map((rev, idx) => {
+                      const isMine = Boolean(user && rev.user_id === user.id);
+                      const displayName =
+                        rev.profile?.display_name?.trim() || 'Anggota';
+                      const tapeColor =
+                        STICKY_TAPE_TINTS[idx % STICKY_TAPE_TINTS.length];
+                      const tapeRotate = idx % 2 === 0 ? '-rotate-2' : 'rotate-2';
+
+                      return (
+                        <div
+                          key={rev.id}
+                          className="relative rounded-xl border border-[#F3E7B3] bg-[#FFF9DC] p-3.5 shadow-paper-sm space-y-2"
+                        >
+                          <span
+                            aria-hidden="true"
+                            style={{ backgroundColor: tapeColor }}
+                            className={`pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 h-3 w-9 rounded-[2px] ${tapeRotate}`}
+                          />
+
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <ReviewAvatar
+                                name={displayName}
+                                avatarUrl={rev.profile?.avatar_url}
+                              />
+                              <span className="truncate text-xs font-semibold text-[#4A3F25]">
+                                {displayName}
+                                {isMine ? ' (Kamu)' : ''}
+                              </span>
+                            </div>
+
+                            {rev.rating ? (
+                              <div
+                                className="flex items-center gap-0.5 shrink-0"
+                                aria-label={`${rev.rating} dari 5 bintang`}
+                              >
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                  <Star
+                                    key={star}
+                                    size={13}
+                                    weight="fill"
+                                    className={
+                                      star <= (rev.rating ?? 0)
+                                        ? 'text-[#F2AE30]'
+                                        : 'text-[#E3D49C]'
+                                    }
+                                  />
+                                ))}
+                              </div>
+                            ) : null}
+                          </div>
+
+                          {rev.review ? (
+                            <p className="text-[13px] leading-relaxed text-[#4A3F25]">
+                              “{rev.review}”
+                            </p>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+
+                    {otherReviewsCount === 0 ? (
+                      <p className="text-[11px] text-[#7E686C]">
+                        Anggota lain di Space ini juga bisa memberi rating &amp; ulasannya sendiri.
+                      </p>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : null}
+
+          <LocationPicker
+            value={location}
+            onChange={setLocation}
+            userCoords={userCoords}
+            emoji={(CATEGORIES.find((c) => c.id === category) ?? CATEGORIES[4]).emoji}
+          />
+        </div>
       </form>
     </BottomSheet>
   );

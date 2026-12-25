@@ -18,7 +18,10 @@ export function SpaceSwitcher() {
     try {
       await navigator.clipboard.writeText(code);
       setCopiedId(spaceId);
-      window.setTimeout(() => setCopiedId((prev) => (prev === spaceId ? null : prev)), 1800);
+      window.setTimeout(
+        () => setCopiedId((prev) => (prev === spaceId ? null : prev)),
+        1800
+      );
     } catch {
       // Abaikan jika izin clipboard tidak tersedia.
     }
@@ -29,14 +32,10 @@ export function SpaceSwitcher() {
       <button
         type="button"
         onClick={() => setListOpen(true)}
-        className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-[#F3DCE4] bg-white px-3 py-1.5 text-xs font-semibold text-[#3A232B] shadow-soft-sm hover:bg-[#FFF7FA] transition-colors cursor-pointer"
+        className="inline-flex min-w-0 max-w-full items-center gap-1 text-[11.5px] font-medium text-[#7E686C] hover:text-[#2D1F22] transition-colors cursor-pointer"
       >
-        <span
-          className="h-2 w-2 shrink-0 rounded-full bg-[#F26A8D]"
-          aria-hidden="true"
-        />
         <span className="truncate">{activeSpace?.name ?? 'Pilih Space'}</span>
-        <CaretDown size={13} weight="bold" className="shrink-0 text-[#8A6A74]" />
+        <CaretDown size={11} weight="bold" className="shrink-0 opacity-80" />
       </button>
 
       <BottomSheet
@@ -64,18 +63,22 @@ export function SpaceSwitcher() {
                 }}
                 className={`rounded-2xl border p-3.5 cursor-pointer transition-colors ${
                   isActive
-                    ? 'bg-[#FFF0F5] border-[#F26A8D]/40'
-                    : 'bg-[#FFF7FA] border-[#F3DCE4] hover:border-[#F26A8D]/30'
+                    ? 'bg-[#FFF0F4] border-[#E85D7A]/40'
+                    : 'bg-[#F9F5F2] border-[#EFE6E2] hover:border-[#E85D7A]/30'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate font-display text-sm font-semibold text-[#3A232B]">
+                      <span className="truncate text-sm font-semibold text-[#2D1F22]">
                         {space.name}
                       </span>
                       {isActive ? (
-                        <CheckCircle size={16} weight="fill" className="shrink-0 text-[#F26A8D]" />
+                        <CheckCircle
+                          size={16}
+                          weight="fill"
+                          className="shrink-0 text-[#E85D7A]"
+                        />
                       ) : null}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -88,7 +91,7 @@ export function SpaceSwitcher() {
                           e.stopPropagation();
                           void handleCopyCode(space.id, space.invite_code);
                         }}
-                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#F3DCE4] bg-white px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-[#6E505A] hover:bg-[#FFF0F5] cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#EFE6E2] bg-white px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-[#6E5B5F] hover:bg-[#FFF0F4] hover:text-[#C8405D] cursor-pointer transition-colors"
                       >
                         <Copy size={12} weight="duotone" />
                         {copiedId === space.id ? 'Tersalin!' : space.invite_code}
