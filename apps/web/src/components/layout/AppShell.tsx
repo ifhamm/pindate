@@ -6,8 +6,10 @@ import {
   MapTrifold,
   Path,
   Plus,
+  PokerChip,
   UserCircle,
 } from '@phosphor-icons/react';
+import { useAuth } from '../../contexts/AuthContext.tsx';
 import { SpaceSwitcher } from '../space/SpaceSwitcher.tsx';
 
 export type AppTab = 'wishlist' | 'maps' | 'itinerary' | 'gacha' | 'profile';
@@ -25,39 +27,37 @@ export function AppShell({
   onPasteClick,
   children,
 }: AppShellProps) {
+  const { user, profile } = useAuth();
+  const displayName = profile?.display_name ?? user?.email?.split('@')[0] ?? '';
+  const initial = displayName.trim().charAt(0).toUpperCase();
+
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md flex flex-col">
-      <header className="sticky top-0 z-30 bg-[#FDFBF7]/90 backdrop-blur-md border-b border-[#EFE6E2]/80 px-4 pt-3 pb-2 safe-top flex items-center justify-between gap-3">
-        <div className="min-w-0 flex-1 flex flex-col">
-          <div className="flex items-center gap-1.5">
-            <MapPin
-              size={16}
-              weight="fill"
-              className="text-[#E85D7A] shrink-0"
-              aria-hidden="true"
-            />
-            <span className="text-[17px] font-extrabold tracking-[-0.025em] text-[#2D1F22] leading-tight">
-              PinDate
-            </span>
+      <header className="sticky top-0 z-30 bg-[#FDFBF7]/92 backdrop-blur-md border-b border-[#EFE6E2]/80 px-4 py-2.5 safe-top flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#FFF0F4] text-[#E85D7A]">
+            <MapPin size={17} weight="fill" aria-hidden="true" />
           </div>
-          <div className="mt-0.5 min-w-0 flex">
-            <SpaceSwitcher />
-          </div>
+          <span className="text-[17px] font-extrabold tracking-[-0.025em] text-[#2D1F22] leading-tight">
+            PinDate
+          </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="min-w-0 flex-1 flex justify-center">
+          <SpaceSwitcher />
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => onTabChange('gacha')}
             aria-label="Gacha Ide Kencan"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border cursor-pointer transition-colors ${
-              activeTab === 'gacha'
-                ? 'bg-[#FFF0F4] border-[#E85D7A]/40 text-[#E85D7A]'
-                : 'bg-white border-[#EFE6E2] text-[#7E686C] hover:text-[#2D1F22]'
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFF0F4] text-[#E85D7A] hover:bg-[#FFE3EB] cursor-pointer transition-colors ${
+              activeTab === 'gacha' ? 'ring-2 ring-[#E85D7A]/40' : ''
             }`}
           >
-            <DiceFive
-              size={18}
+            <PokerChip
+              size={17}
               weight={activeTab === 'gacha' ? 'fill' : 'duotone'}
             />
           </button>
@@ -66,16 +66,18 @@ export function AppShell({
             type="button"
             onClick={() => onTabChange('profile')}
             aria-label="Profil"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border cursor-pointer transition-colors ${
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold cursor-pointer transition-colors ${
               activeTab === 'profile'
-                ? 'bg-[#FFF0F4] border-[#E85D7A]/40 text-[#E85D7A]'
-                : 'bg-white border-[#EFE6E2] text-[#7E686C] hover:text-[#2D1F22]'
+                ? 'bg-[#FFF0F4] border-[#E85D7A]/45 text-[#C8405D]'
+                : 'bg-[#F9F5F2] border-[#EFE6E2] text-[#2D1F22] hover:bg-white'
             }`}
           >
-            <UserCircle
-              size={19}
-              weight={activeTab === 'profile' ? 'fill' : 'duotone'}
-            />
+            {initial || (
+              <UserCircle
+                size={18}
+                weight={activeTab === 'profile' ? 'fill' : 'duotone'}
+              />
+            )}
           </button>
         </div>
       </header>

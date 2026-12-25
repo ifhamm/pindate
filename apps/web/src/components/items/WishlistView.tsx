@@ -56,7 +56,7 @@ export function WishlistView({
       <div
         role="tablist"
         aria-label="Filter status"
-        className="flex items-center border-b border-[#EFE6E2]"
+        className="flex items-center gap-5 border-b border-[#EFE6E2]"
       >
         {(
           [
@@ -74,7 +74,7 @@ export function WishlistView({
               role="tab"
               aria-selected={isActive}
               onClick={() => setStatusFilter(tab.id)}
-              className={`relative flex-1 py-2.5 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
+              className={`relative py-2.5 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
                 isActive
                   ? 'text-[#2D1F22] font-semibold'
                   : 'text-[#8F7B7F] font-medium hover:text-[#2D1F22]'
@@ -91,7 +91,7 @@ export function WishlistView({
               {isActive ? (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-[#E85D7A]"
+                  className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-[#E85D7A]"
                 />
               ) : null}
             </button>

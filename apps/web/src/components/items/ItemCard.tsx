@@ -282,37 +282,31 @@ export function ItemCard({
           {item.title}
         </h3>
 
-        <p className="mt-1 truncate text-[11px] font-medium text-[#7E686C]">
-          {platformLabel} · {category.label}
-        </p>
+        <div className="mt-1.5 flex items-center justify-between gap-1.5 min-w-0">
+          <p className="truncate text-[11px] font-medium text-[#8A7579]">
+            {platformLabel} · {category.label}
+          </p>
+          {item.status === 'done' && averageRating !== null ? (
+            <span className="inline-flex items-center gap-0.5 shrink-0 tabular-nums text-[11.5px] font-semibold text-[#2D1F22]">
+              <Star size={12} weight="fill" className="text-[#F2AE30]" />
+              {averageRating.toFixed(1)}
+            </span>
+          ) : null}
+        </div>
 
-        {item.status === 'done' && (averageRating !== null || writtenSnippet) ? (
-          <div className="mt-1.5 flex items-center gap-1 min-w-0">
-            {averageRating !== null ? (
-              <span className="inline-flex items-center gap-0.5 shrink-0 tabular-nums text-[11px] font-semibold text-[#2D1F22]">
-                <Star size={12} weight="fill" className="text-[#F2AE30]" />
-                {averageRating.toFixed(1)}
-              </span>
-            ) : null}
-            {writtenSnippet ? (
-              <span className="truncate text-[11px] text-[#7E686C]">
-                {averageRating !== null ? '· ' : ''}“{writtenSnippet}”
-              </span>
-            ) : null}
-          </div>
+        {item.status === 'done' && writtenSnippet ? (
+          <p className="mt-1 truncate text-[11px] text-[#7E686C]">
+            “{writtenSnippet}”
+          </p>
         ) : item.status === 'planned' && item.planned_date ? (
-          <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] font-medium text-[#C47318]">
+          <p className="mt-1 flex items-center gap-1 truncate text-[11px] font-medium text-[#C47318]">
             <CalendarBlank size={11} weight="duotone" className="shrink-0" />
             <span className="truncate">{formatShortDate(item.planned_date)}</span>
           </p>
-        ) : item.place_name ? (
-          <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] font-medium text-[#7E686C]">
+        ) : item.status !== 'done' && item.place_name ? (
+          <p className="mt-1 flex items-center gap-1 truncate text-[11px] font-medium text-[#7E686C]">
             <MapPin size={11} weight="fill" className="shrink-0 text-[#E85D7A]" />
             <span className="truncate">{item.place_name}</span>
-          </p>
-        ) : item.notes ? (
-          <p className="mt-1.5 line-clamp-1 text-[11px] text-[#7E686C]">
-            {item.notes}
           </p>
         ) : null}
       </div>

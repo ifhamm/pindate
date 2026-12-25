@@ -32,10 +32,14 @@ export function SpaceSwitcher() {
       <button
         type="button"
         onClick={() => setListOpen(true)}
-        className="inline-flex min-w-0 max-w-full items-center gap-1 text-[11.5px] font-medium text-[#7E686C] hover:text-[#2D1F22] transition-colors cursor-pointer"
+        className="inline-flex min-w-0 max-w-[165px] items-center gap-1.5 rounded-full border border-[#EFE6E2] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#2D1F22] shadow-paper-sm hover:bg-[#F9F5F2] transition-colors cursor-pointer"
       >
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E85D7A]"
+        />
         <span className="truncate">{activeSpace?.name ?? 'Pilih Space'}</span>
-        <CaretDown size={11} weight="bold" className="shrink-0 opacity-80" />
+        <CaretDown size={11} weight="bold" className="shrink-0 text-[#7E686C]" />
       </button>
 
       <BottomSheet
