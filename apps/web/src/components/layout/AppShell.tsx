@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import {
   BookmarkSimple,
   DiceFive,
-  MapPin,
   MapTrifold,
   Path,
   Plus,
@@ -35,9 +34,12 @@ export function AppShell({
     <div className="mx-auto min-h-dvh w-full max-w-md flex flex-col">
       <header className="sticky top-0 z-30 bg-[#FDFBF7]/92 backdrop-blur-md border-b border-[#EFE6E2]/80 px-4 py-2.5 safe-top flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#FFF0F4] text-[#E85D7A]">
-            <MapPin size={17} weight="fill" aria-hidden="true" />
-          </div>
+          <img
+            src="/pwa-192x192.svg?v=2"
+            alt=""
+            aria-hidden="true"
+            className="h-8 w-8 rounded-[10px] shrink-0"
+          />
           <span className="text-[17px] font-extrabold tracking-[-0.025em] text-[#2D1F22] leading-tight">
             PinDate
           </span>
@@ -66,13 +68,22 @@ export function AppShell({
             type="button"
             onClick={() => onTabChange('profile')}
             aria-label="Profil"
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold cursor-pointer transition-colors ${
+            className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border text-xs font-semibold cursor-pointer transition-colors ${
               activeTab === 'profile'
-                ? 'bg-[#FFF0F4] border-[#E85D7A]/45 text-[#C8405D]'
+                ? 'bg-[#FFF0F4] border-[#E85D7A]/60 text-[#C8405D] ring-2 ring-[#E85D7A]/20'
                 : 'bg-[#F9F5F2] border-[#EFE6E2] text-[#2D1F22] hover:bg-white'
             }`}
           >
-            {initial || (
+            {profile?.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt={displayName || 'Profil'}
+                referrerPolicy="no-referrer"
+                className="h-full w-full rounded-full object-cover"
+              />
+            ) : initial ? (
+              initial
+            ) : (
               <UserCircle
                 size={18}
                 weight={activeTab === 'profile' ? 'fill' : 'duotone'}

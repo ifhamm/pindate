@@ -29,6 +29,10 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<AuthResult>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  updateProfile: (input: {
+    display_name?: string;
+    avatar_url?: string | null;
+  }) => Promise<{ error: string | null }>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -148,6 +152,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [fetchProfile, session]);
 
+  const updateProfile = useCallback(
+    async (input: {
+      display_name?: string;
+      avatar_url?: string | null;
+    }): Promise<{ error: string | null }> => {
+      if (!supabase || !session?.user) {
+        return { error: 'Sesi tidak ditemukan. Silakan masuk ulang.' };
+      }
+
+      const payload: {
+        id: string;
+        display_name?: string;
+        avatar_url?: string | null;
+      } = { id: session.user.id };
+
+      if (input.display_name !== undefined) {
+        const cleanName = input.display_name.trim();
+        if (!cleanName) {
+          return { error: 'Nama panggilan wajib diisi.' };
+        }
+        payload.display_name = cleanName.slice(0, 50);
+      }
+
+      if (input.avatar_url !== undefined) {
+        payload.avatar_url = input.avatar_url;
+      }
+
+      const { data, error } = await supabase
+        .from('pindate_profiles')
+        .upsert(payload, { onConflict: 'id' })
+        .select('id, display_name, avatar_url, created_at')
+        .single();
+
+      if (error || !data) {
+        return { error: error?.message ?? 'Gagal menyimpan profil.' };
+      }
+
+      setProfile(data as Profile);
+
+      // Sinkronkan user_metadata secara best-effort tanpa memblokir hasil
+      const metaUpdate: Record<string, string | null> = {};
+      if (payload.display_name !== undefined) {
+        metaUpdate.full_name = payload.display_name;
+      }
+      if (payload.avatar_url !== undefined) {
+        metaUpdate.avatar_url = payload.avatar_url;
+      }
+      if (Object.keys(metaUpdate).length > 0) {
+        void supabase.auth.updateUser({ data: metaUpdate }).catch(() => {});
+      }
+
+      return { error: null };
+    },
+    [session]
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -160,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInWithGoogle,
         signOut,
         refreshProfile,
+        updateProfile,
       }}
     >
       {children}

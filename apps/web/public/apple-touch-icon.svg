@@ -1,6 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
-  <rect width="180" height="180" fill="#FAF6F0" />
-  <rect x="18" y="18" width="144" height="144" rx="32" fill="#FFFDF7" stroke="#3D312A" stroke-width="6" />
-  <path d="M90 138C90 138 58 108 58 79C58 61.33 72.33 47 90 47C107.67 47 122 61.33 122 79C122 108 90 138 90 138Z" fill="#FFB5C2" stroke="#3D312A" stroke-width="6" stroke-linejoin="round" />
-  <path d="M90 67C86.5 60 76 62 76 71.5C76 79.5 90 89 90 89C90 89 104 79.5 104 71.5C104 62 93.5 60 90 67Z" fill="#FFE599" stroke="#3D312A" stroke-width="5" stroke-linejoin="round" />
+  <defs>
+    <linearGradient id="pinGradApple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2728E" />
+      <stop offset="100%" stop-color="#D94B69" />
+    </linearGradient>
+    <filter id="pinShadowApple" x="-15%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#BD3E59" flood-opacity="0.22" />
+    </filter>
+  </defs>
+  <rect width="180" height="180" fill="#FFF0F4" />
+  <g filter="url(#pinShadowApple)">
+    <path d="M90 138C90 138 54 104 54 75.5C54 55.62 70.12 39.5 90 39.5C109.88 39.5 126 55.62 126 75.5C126 104 90 138 90 138Z" fill="url(#pinGradApple)" />
+    <path d="M90 91C90 91 72 80 72 69.5C72 63.48 76.65 59.5 81.65 59.5C85.45 59.5 88.4 61.6 90 64.6C91.6 61.6 94.55 59.5 98.35 59.5C103.35 59.5 108 63.48 108 69.5C108 80 90 91 90 91Z" fill="#FFFFFF" />
+  </g>
+  <circle cx="138" cy="42" r="5.5" fill="#F9DF98" />
 </svg>

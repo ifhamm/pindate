@@ -1,8 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="116" fill="#FAF6F0" />
-  <rect x="52" y="52" width="408" height="408" rx="88" fill="#FFFDF7" stroke="#3D312A" stroke-width="14" />
-  <path d="M256 392C256 392 164 306 164 222C164 171.19 205.19 130 256 130C306.81 130 348 171.19 348 222C348 306 256 392 256 392Z" fill="#FFB5C2" stroke="#3D312A" stroke-width="16" stroke-linejoin="round" />
-  <path d="M256 188C246 168 214 174 214 201C214 225 256 254 256 254C256 254 298 225 298 201C298 174 266 168 256 188Z" fill="#FFE599" stroke="#3D312A" stroke-width="14" stroke-linejoin="round" />
-  <circle cx="384" cy="128" r="24" fill="#B8D8BA" stroke="#3D312A" stroke-width="10" />
-  <circle cx="132" cy="364" r="18" fill="#FFE599" stroke="#3D312A" stroke-width="10" />
+  <defs>
+    <linearGradient id="pinGrad512" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2728E" />
+      <stop offset="100%" stop-color="#D94B69" />
+    </linearGradient>
+    <filter id="pinShadow512" x="-15%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#BD3E59" flood-opacity="0.22" />
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="#FDFBF7" />
+  <rect x="14" y="14" width="484" height="484" rx="104" fill="none" stroke="#EFE6E2" stroke-width="5" />
+  <rect x="56" y="56" width="400" height="400" rx="92" fill="#FFF0F4" />
+  <g filter="url(#pinShadow512)">
+    <path d="M256 392C256 392 154 295 154 214C154 157.67 199.67 112 256 112C312.33 112 358 157.67 358 214C358 295 256 392 256 392Z" fill="url(#pinGrad512)" />
+    <path d="M256 257C256 257 205 226 205 196.5C205 179.45 218.2 168 232.4 168C243.1 168 251.4 173.9 256 182.5C260.6 173.9 268.9 168 279.6 168C293.8 168 307 179.45 307 196.5C307 226 256 257 256 257Z" fill="#FFFFFF" />
+  </g>
+  <circle cx="384" cy="128" r="16" fill="#F9DF98" />
+  <circle cx="132" cy="378" r="11" fill="#B0DEC6" />
 </svg>

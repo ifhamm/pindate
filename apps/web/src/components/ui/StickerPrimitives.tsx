@@ -1,9 +1,11 @@
-import type {
-  ButtonHTMLAttributes,
-  HTMLAttributes,
-  InputHTMLAttributes,
-  ReactNode,
+import {
+  useEffect,
+  type ButtonHTMLAttributes,
+  type HTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { CircleNotch, X } from '@phosphor-icons/react';
 
 type CardTone = 'cream' | 'cream-soft' | 'pink' | 'sage' | 'butter' | 'sand';
@@ -161,9 +163,26 @@ export function BottomSheet({
   footer,
   children,
 }: BottomSheetProps) {
-  if (!open) return null;
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return;
 
-  return (
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose();
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, onClose]);
+
+  if (!open || typeof document === 'undefined') return null;
+
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-[#2D1F22]/40 backdrop-blur-[2px]"
       onClick={onClose}
@@ -217,6 +236,7 @@ export function BottomSheet({
           </div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

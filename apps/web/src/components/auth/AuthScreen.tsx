@@ -3,7 +3,6 @@ import {
   EnvelopeSimple,
   GoogleLogo,
   LockKey,
-  MapPin,
   Sparkle,
   WarningCircle,
 } from '@phosphor-icons/react';
@@ -73,9 +72,11 @@ export function AuthScreen() {
     <main className="min-h-dvh stationery-canvas px-5 py-8 flex items-center justify-center safe-top safe-bottom">
       <div className="w-full max-w-sm space-y-5">
         <div className="text-center space-y-2.5">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white border border-[#EFE6E2] text-[#E85D7A] shadow-paper">
-            <MapPin size={32} weight="fill" />
-          </div>
+          <img
+            src="/pwa-192x192.svg?v=2"
+            alt="PinDate"
+            className="mx-auto h-16 w-16 rounded-2xl shadow-paper"
+          />
           <div className="space-y-1.5">
             <StickerBadge tone="pink">
               <Sparkle size={12} weight="fill" />
