@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowSquareOut,
   CalendarBlank,
   InstagramLogo,
   MapPin,
@@ -9,7 +8,6 @@ import {
 } from '@phosphor-icons/react';
 import { buildThumbnailProxyUrl } from '../../lib/api.ts';
 import { CATEGORIES, type ItemReview, type WishlistItem } from '../../types.ts';
-import { StickerBadge, StickerCard } from '../ui/StickerPrimitives.tsx';
 
 export function formatShortDate(isoDate: string): string {
   const parts = isoDate.split('-').map(Number);
@@ -40,9 +38,9 @@ export function ThumbnailPlaceholder({
         {meta.emoji}
       </span>
       {platform === 'instagram' ? (
-        <InstagramLogo size={16} weight="duotone" className="text-espresso/80" />
+        <InstagramLogo size={16} weight="duotone" className="text-[#8A6A74]" />
       ) : (
-        <TiktokLogo size={16} weight="duotone" className="text-espresso/80" />
+        <TiktokLogo size={16} weight="duotone" className="text-[#8A6A74]" />
       )}
     </div>
   );
@@ -116,9 +114,18 @@ export function ItemThumbnail({
 }
 
 const STATUS_META = {
-  wishlist: { label: 'Wishlist', tone: 'cream-soft' as const },
-  planned: { label: 'Rencana', tone: 'butter' as const },
-  done: { label: 'Selesai', tone: 'sage' as const },
+  wishlist: {
+    label: 'Wishlist',
+    classes: 'bg-[#FFF0F5] text-[#C94568]',
+  },
+  planned: {
+    label: 'Rencana',
+    classes: 'bg-[#FFF3E0] text-[#B86A14]',
+  },
+  done: {
+    label: 'Selesai',
+    classes: 'bg-[#E6F5EC] text-[#2B7A50]',
+  },
 };
 
 interface ItemCardProps {
@@ -167,19 +174,25 @@ export function ItemCard({ item, reviews = [], onSelect }: ItemCardProps) {
     averageRating !== null ? Math.round(averageRating) : 0;
   const writtenSnippets = effectiveReviews
     .filter((r) => r.review && r.review.trim())
-    .slice(0, 2);
+    .slice(0, 1);
+
+  const metaParts = [
+    item.platform === 'instagram' ? 'Instagram' : 'TikTok',
+    category.label,
+    item.author_name ? `@${item.author_name.replace(/^@/, '')}` : null,
+  ].filter(Boolean);
 
   return (
-    <StickerCard
+    <div
       role="button"
       tabIndex={0}
       onClick={() => onSelect(item)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') onSelect(item);
       }}
-      className="p-3.5 cursor-pointer sticker-press flex gap-3.5"
+      className="rounded-[22px] border border-[#F3DCE4] bg-white p-3.5 shadow-soft flex items-start gap-3.5 cursor-pointer transition hover:border-[#F26A8D]/40 active:scale-[0.99]"
     >
-      <div className="h-24 w-20 shrink-0 overflow-hidden rounded-2xl border-2 border-espresso bg-cream-soft">
+      <div className="h-[88px] w-[88px] shrink-0 overflow-hidden rounded-2xl bg-[#FFF7FA]">
         <ItemThumbnail
           thumbnailUrl={item.thumbnail_url}
           sourceUrl={openUrl}
@@ -190,106 +203,74 @@ export function ItemCard({ item, reviews = [], onSelect }: ItemCardProps) {
         />
       </div>
 
-      <div className="min-w-0 flex-1 flex flex-col justify-between gap-2">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <StickerBadge tone={item.platform === 'instagram' ? 'pink' : 'sand'}>
-              {item.platform === 'instagram' ? (
-                <InstagramLogo size={12} weight="duotone" />
-              ) : (
-                <TiktokLogo size={12} weight="duotone" />
-              )}
-              {item.platform === 'instagram' ? 'Instagram' : 'TikTok'}
-            </StickerBadge>
-            <StickerBadge tone={status.tone}>{status.label}</StickerBadge>
-          </div>
-
-          <h3 className="font-display text-sm font-bold leading-snug text-espresso line-clamp-2">
+      <div className="min-w-0 flex-1 flex flex-col gap-1.5 py-0.5">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 flex-1 font-display text-[15px] font-semibold leading-snug text-[#3A232B] line-clamp-1">
             {item.title}
           </h3>
+          <span
+            className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${status.classes}`}
+          >
+            {status.label}
+          </span>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-espresso/65">
-            <span>
-              {category.emoji} {category.label}
-            </span>
-            {item.author_name ? (
-              <span className="truncate">· @{item.author_name.replace(/^@/, '')}</span>
-            ) : null}
+        <p className="text-xs text-[#8A6A74] truncate">{metaParts.join(' · ')}</p>
+
+        {item.place_name || (item.status === 'planned' && item.planned_date) ? (
+          <div className="flex flex-wrap items-center gap-1.5">
             {item.place_name ? (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-butter/50 px-1.5 py-0.5 text-[10px] text-espresso truncate max-w-[140px]">
-                <MapPin size={10} weight="duotone" className="shrink-0" />
-                {item.place_name}
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF0F5] px-2 py-0.5 text-[11px] font-medium text-[#B83258] truncate max-w-[170px]">
+                <MapPin size={11} weight="fill" className="shrink-0" />
+                <span className="truncate">{item.place_name}</span>
+              </span>
+            ) : null}
+            {item.status === 'planned' && item.planned_date ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF3E0] px-2 py-0.5 text-[11px] font-medium text-[#B86A14] whitespace-nowrap">
+                <CalendarBlank size={11} weight="duotone" />
+                {formatShortDate(item.planned_date)}
               </span>
             ) : null}
           </div>
-        </div>
+        ) : null}
 
-        <div className="flex items-end justify-between gap-2">
-          <div className="min-w-0 space-y-1">
-            {item.status === 'planned' && item.planned_date ? (
-              <p className="inline-flex items-center gap-1 rounded-full border border-espresso/40 bg-butter/50 px-2 py-0.5 text-[11px] font-bold text-espresso">
-                <CalendarBlank size={12} weight="duotone" />
-                {formatShortDate(item.planned_date)}
-              </p>
-            ) : null}
-
-            {item.status !== 'done' && item.notes ? (
-              <p className="truncate text-[11px] font-semibold text-espresso/75">
-                {item.notes}
-              </p>
-            ) : null}
-
-            {item.status === 'done' && averageRating !== null ? (
-              <div
-                className="flex items-center gap-1"
-                aria-label={`Rating rata-rata ${averageRating.toFixed(1)} dari 5`}
-              >
-                <div className="flex items-center gap-0.5">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
-                      key={star}
-                      size={13}
-                      weight={star <= roundedStars ? 'fill' : 'duotone'}
-                      className={
-                        star <= roundedStars ? 'text-espresso' : 'text-espresso/30'
-                      }
-                    />
-                  ))}
-                </div>
-                <span className="text-[11px] font-bold text-espresso">
-                  {averageRating.toFixed(1)}
-                  {ratedValues.length > 1 ? ` (${ratedValues.length})` : ''}
-                </span>
-              </div>
-            ) : null}
-
-            {item.status === 'done' && writtenSnippets.length > 0 ? (
-              <div className="space-y-0.5">
-                {writtenSnippets.map((r) => (
-                  <p
-                    key={r.id}
-                    className="truncate text-[11px] font-semibold text-espresso/75"
-                  >
-                    <span className="font-bold text-espresso">{r.name}:</span> “
-                    {r.review}”
-                  </p>
-                ))}
-              </div>
-            ) : null}
-          </div>
-
-          <a
-            href={openUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            aria-label="Buka tautan sumber"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-espresso bg-cream-soft text-espresso sticker-press"
+        {item.status === 'done' && averageRating !== null ? (
+          <div
+            className="flex items-center gap-1"
+            aria-label={`Rating rata-rata ${averageRating.toFixed(1)} dari 5`}
           >
-            <ArrowSquareOut size={16} weight="duotone" />
-          </a>
-        </div>
+            <div className="flex items-center gap-0.5">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Star
+                  key={star}
+                  size={14}
+                  weight="fill"
+                  className={
+                    star <= roundedStars ? 'text-[#F6B24C]' : 'text-[#ECD8DF]'
+                  }
+                />
+              ))}
+            </div>
+            <span className="text-xs font-semibold text-[#3A232B]">
+              {averageRating.toFixed(1)}
+              {ratedValues.length > 1 ? ` (${ratedValues.length})` : ''}
+            </span>
+          </div>
+        ) : null}
+
+        {item.status === 'done' && writtenSnippets.length > 0 ? (
+          <p className="text-xs text-[#7A5C66] line-clamp-1">
+            <span className="font-semibold text-[#3A232B]">
+              {writtenSnippets[0].name}:
+            </span>{' '}
+            “{writtenSnippets[0].review}”
+          </p>
+        ) : null}
+
+        {item.status !== 'done' && item.notes ? (
+          <p className="text-xs text-[#7A5C66] line-clamp-1">{item.notes}</p>
+        ) : null}
       </div>
-    </StickerCard>
+    </div>
   );
 }

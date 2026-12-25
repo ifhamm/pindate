@@ -24,7 +24,6 @@ import {
 import { LocationPicker, type LocationValue } from '../maps/LocationPicker.tsx';
 import {
   BottomSheet,
-  StickerBadge,
   StickerButton,
   StickerInput,
 } from '../ui/StickerPrimitives.tsx';
@@ -57,19 +56,25 @@ function ReviewAvatar({
         src={avatarUrl}
         alt={name}
         referrerPolicy="no-referrer"
-        className="h-7 w-7 shrink-0 rounded-full border-2 border-espresso object-cover bg-cream"
+        className="h-8 w-8 shrink-0 rounded-full object-cover bg-[#FFE2EB]"
       />
     );
   }
   return (
     <span
       aria-hidden="true"
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-espresso bg-pink font-display text-xs font-bold text-espresso"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFE2EB] font-display text-xs font-semibold text-[#B83258]"
     >
       {initial}
     </span>
   );
 }
+
+const STATUS_OPTIONS = [
+  { id: 'wishlist' as const, label: 'Wishlist', activeClass: 'text-[#C94568]' },
+  { id: 'planned' as const, label: 'Rencana', activeClass: 'text-[#B86A14]' },
+  { id: 'done' as const, label: 'Selesai', activeClass: 'text-[#2B7A50]' },
+];
 
 export function ItemDetailModal({
   item,
@@ -296,47 +301,88 @@ export function ItemDetailModal({
     }
   }
 
+  const footer = (
+    <div className="flex items-center gap-3">
+      <StickerButton
+        type="submit"
+        form="item-detail-form"
+        variant="plush"
+        size="lg"
+        loading={saving}
+        className="flex-1 rounded-2xl py-3.5"
+      >
+        Simpan Perubahan
+      </StickerButton>
+      {confirmDelete ? (
+        <StickerButton
+          type="button"
+          variant="danger"
+          size="lg"
+          loading={deleting}
+          onClick={() => void handleDelete()}
+          className="shrink-0"
+        >
+          Yakin Hapus
+        </StickerButton>
+      ) : (
+        <button
+          type="button"
+          aria-label="Hapus item"
+          onClick={() => setConfirmDelete(true)}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FFF0F5] text-[#D94A6B] hover:bg-[#FFE0E9] transition-colors cursor-pointer"
+        >
+          <Trash size={19} weight="duotone" />
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <BottomSheet open={Boolean(item)} onClose={onClose} title="Detail & Rencana">
-      <form onSubmit={handleSave} className="space-y-4">
+    <BottomSheet
+      open={Boolean(item)}
+      onClose={onClose}
+      title="Detail & Rencana"
+      footer={footer}
+    >
+      <form id="item-detail-form" onSubmit={handleSave} className="space-y-6">
         <div className="flex items-center justify-between gap-2">
-          <StickerBadge tone={item.platform === 'instagram' ? 'pink' : 'sand'}>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0F5] px-3 py-1 text-xs font-semibold text-[#B83258] whitespace-nowrap">
             {item.platform === 'instagram' ? (
-              <InstagramLogo size={13} weight="duotone" />
+              <InstagramLogo size={14} weight="duotone" />
             ) : (
-              <TiktokLogo size={13} weight="duotone" />
+              <TiktokLogo size={14} weight="duotone" />
             )}
             {item.platform === 'instagram' ? 'Instagram' : 'TikTok'}
-          </StickerBadge>
+          </span>
 
           <a
             href={openUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-full border-2 border-espresso bg-cream-soft px-3 py-1 font-display text-xs font-semibold text-espresso"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#F3DCE4] bg-white px-3 py-1 text-xs font-semibold text-[#3A232B] hover:bg-[#FFF7FA] transition-colors"
           >
             Buka Link
-            <ArrowSquareOut size={14} weight="duotone" />
+            <ArrowSquareOut size={14} weight="duotone" className="text-[#8A6A74]" />
           </a>
         </div>
 
         {error ? (
-          <div className="rounded-2xl border-2 border-espresso bg-pink/40 px-3.5 py-2.5 text-xs font-bold text-espresso flex items-start gap-2">
+          <div className="rounded-2xl bg-[#FFF0F5] px-4 py-3 text-xs font-semibold text-[#B83258] flex items-start gap-2">
             <WarningCircle size={16} weight="duotone" className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         ) : null}
 
-        <div className="space-y-1">
-          <div className="flex items-center justify-between gap-2 pl-1">
-            <label className="text-xs font-bold text-espresso/80">Judul</label>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs font-semibold text-[#6E505A]">Judul</label>
             <button
               type="button"
               disabled={enriching}
               onClick={() => void handleAiEnrich()}
-              className="inline-flex items-center gap-1 rounded-full border-2 border-espresso bg-butter px-2.5 py-0.5 font-display text-[11px] font-semibold text-espresso cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-full bg-[#FFE2EB] px-3 py-1 text-xs font-medium text-[#B83258] hover:bg-[#FFD4E2] transition-colors cursor-pointer disabled:opacity-50"
             >
-              <Sparkle size={12} weight="duotone" />
+              <Sparkle size={12} weight="fill" />
               {enriching ? 'AI bekerja...' : 'Rapikan & Cari Peta (AI)'}
             </button>
           </div>
@@ -348,26 +394,24 @@ export function ItemDetailModal({
             required
           />
           {aiNotice ? (
-            <p className="text-[11px] font-bold text-espresso/80 rounded-xl bg-sage/40 border border-espresso/30 px-2.5 py-1.5">
+            <p className="rounded-xl bg-[#E6F5EC] px-3 py-2 text-xs font-medium text-[#2B7A50]">
               {aiNotice}
             </p>
           ) : null}
         </div>
 
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-espresso/80 pl-1">
-            Kategori
-          </label>
+        <div className="space-y-2">
+          <label className="text-xs font-semibold text-[#6E505A]">Kategori</label>
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setCategory(cat.id)}
-                className={`rounded-full border-2 border-espresso px-3 py-1 font-display text-xs font-semibold cursor-pointer ${
+                className={`rounded-full px-3.5 py-1.5 text-xs whitespace-nowrap cursor-pointer transition-colors ${
                   category === cat.id
-                    ? `${cat.bgClass} shadow-sticker-dark`
-                    : 'bg-cream text-espresso/75'
+                    ? 'bg-[#FFE2EB] text-[#B83258] ring-1 ring-[#F26A8D]/40 font-semibold'
+                    : 'bg-[#FFF7FA] border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
                 }`}
               >
                 {cat.emoji} {cat.label}
@@ -376,24 +420,18 @@ export function ItemDetailModal({
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-espresso/80 pl-1">
-            Status Pipeline
-          </label>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { id: 'wishlist', label: 'Wishlist', bg: 'bg-pink' },
-                { id: 'planned', label: 'Rencana', bg: 'bg-butter' },
-                { id: 'done', label: 'Selesai', bg: 'bg-sage' },
-              ] as const
-            ).map((opt) => (
+        <div className="space-y-2">
+          <label className="text-xs font-semibold text-[#6E505A]">Status</label>
+          <div className="grid grid-cols-3 gap-1 rounded-full bg-[#FDEBF1] p-1">
+            {STATUS_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => setStatus(opt.id)}
-                className={`rounded-2xl border-2 border-espresso py-2 font-display text-xs font-semibold cursor-pointer ${
-                  status === opt.id ? `${opt.bg} shadow-sticker-dark` : 'bg-cream'
+                className={`rounded-full py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
+                  status === opt.id
+                    ? `bg-white shadow-soft-sm font-semibold ${opt.activeClass}`
+                    : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
                 }`}
               >
                 {opt.label}
@@ -403,19 +441,20 @@ export function ItemDetailModal({
         </div>
 
         {status === 'planned' ? (
-          <div className="space-y-3 rounded-2xl border-2 border-dashed border-sand bg-cream-soft p-3.5">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-espresso/80 pl-1">
+          <div className="space-y-3.5 rounded-2xl bg-[#FFF7FA] p-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-[#6E505A]">
                 Tanggal Rencana
               </label>
-              <StickerInput
+              <input
                 type="date"
                 value={plannedDate}
                 onChange={(e) => setPlannedDate(e.target.value)}
+                className="w-full rounded-xl border border-[#F3DCE4] bg-white px-3.5 py-2.5 text-sm font-medium text-[#3A232B] focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-espresso/80 pl-1">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-[#6E505A]">
                 Catatan Tambahan
               </label>
               <textarea
@@ -423,17 +462,17 @@ export function ItemDetailModal({
                 placeholder="Bawa jaket, reservasi dulu, atau patungan..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-2xl border-2 border-espresso bg-cream px-4 py-2.5 text-sm font-semibold text-espresso placeholder:text-espresso/45 focus:outline-none focus:ring-2 focus:ring-pink"
+                className="w-full rounded-xl border border-[#F3DCE4] bg-white px-3.5 py-2.5 text-sm text-[#3A232B] placeholder:text-[#8A6A74]/70 focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
               />
             </div>
           </div>
         ) : null}
 
         {status === 'done' ? (
-          <div className="space-y-3">
-            <div className="space-y-3 rounded-2xl border-2 border-dashed border-sand bg-sage/25 p-3.5">
+          <div className="space-y-6">
+            <div className="space-y-3 rounded-2xl bg-[#FFF7FA] p-4">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-bold text-espresso/80 pl-1">
+                <label className="text-xs font-semibold text-[#6E505A]">
                   Rating & Ulasan Kamu
                 </label>
                 {myReview ? (
@@ -441,13 +480,14 @@ export function ItemDetailModal({
                     type="button"
                     disabled={deletingReview}
                     onClick={() => void handleDeleteMyReview()}
-                    className="text-[11px] font-bold text-espresso/65 underline cursor-pointer disabled:opacity-50"
+                    className="text-xs font-medium text-[#C94568] hover:underline whitespace-nowrap cursor-pointer disabled:opacity-50"
                   >
                     {deletingReview ? 'Menghapus...' : 'Hapus ulasanku'}
                   </button>
                 ) : null}
               </div>
-              <div className="flex items-center gap-2">
+
+              <div className="flex items-center gap-1.5">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
@@ -456,56 +496,56 @@ export function ItemDetailModal({
                       setRating((prev) => (prev === star ? null : star))
                     }
                     aria-label={`Beri ${star} bintang`}
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl border-2 border-espresso cursor-pointer sticker-press ${
-                      star <= (rating ?? 0) ? 'bg-butter' : 'bg-cream'
-                    }`}
+                    className="p-0.5 cursor-pointer transition-transform hover:scale-110 active:scale-95"
                   >
                     <Star
-                      size={20}
-                      weight={star <= (rating ?? 0) ? 'fill' : 'duotone'}
-                      className="text-espresso"
+                      size={28}
+                      weight="fill"
+                      className={
+                        star <= (rating ?? 0)
+                          ? 'text-[#F6B24C]'
+                          : 'text-[#ECD8DF]'
+                      }
                     />
                   </button>
                 ))}
               </div>
+
               <textarea
                 rows={2}
                 placeholder="Worth it banget gak? Menu favorit menurut kamu?"
                 value={review}
                 onChange={(e) => setReview(e.target.value)}
                 maxLength={1000}
-                className="w-full rounded-2xl border-2 border-espresso bg-cream px-4 py-2.5 text-sm font-semibold text-espresso placeholder:text-espresso/45 focus:outline-none focus:ring-2 focus:ring-pink"
+                className="w-full rounded-xl border border-[#F3DCE4] bg-white px-3.5 py-2.5 text-sm text-[#3A232B] placeholder:text-[#8A6A74]/70 focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
               />
             </div>
 
-            <div className="space-y-2.5 rounded-2xl border-2 border-espresso bg-cream-soft p-3.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-espresso">
-                <UsersThree size={16} weight="duotone" />
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#6E505A]">
+                <UsersThree size={15} weight="duotone" className="text-[#F26A8D]" />
                 <span>Ulasan Anggota Space ({reviews.length})</span>
               </div>
 
               {reviews.length === 0 ? (
-                <p className="text-xs font-semibold text-espresso/70">
+                <p className="text-xs text-[#8A6A74] leading-relaxed">
                   Belum ada ulasan tersimpan. Isi rating & ulasanmu di atas — pasangan atau teman satu Space juga bisa menambahkan versinya sendiri!
                 </p>
               ) : (
-                <div className="space-y-2">
+                <div className="divide-y divide-[#F5E6EC]">
                   {reviews.map((rev) => {
                     const isMine = Boolean(user && rev.user_id === user.id);
                     const displayName =
                       rev.profile?.display_name?.trim() || 'Anggota';
                     return (
-                      <div
-                        key={rev.id}
-                        className="rounded-xl border-2 border-espresso/80 bg-cream p-2.5 space-y-1"
-                      >
+                      <div key={rev.id} className="py-3 first:pt-1 last:pb-0 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <ReviewAvatar
                               name={displayName}
                               avatarUrl={rev.profile?.avatar_url}
                             />
-                            <span className="truncate font-display text-xs font-bold text-espresso">
+                            <span className="truncate font-display text-xs font-semibold text-[#3A232B]">
                               {displayName}
                               {isMine ? ' (Kamu)' : ''}
                             </span>
@@ -518,14 +558,12 @@ export function ItemDetailModal({
                               {[1, 2, 3, 4, 5].map((star) => (
                                 <Star
                                   key={star}
-                                  size={12}
-                                  weight={
-                                    star <= (rev.rating ?? 0) ? 'fill' : 'duotone'
-                                  }
+                                  size={13}
+                                  weight="fill"
                                   className={
                                     star <= (rev.rating ?? 0)
-                                      ? 'text-espresso'
-                                      : 'text-espresso/30'
+                                      ? 'text-[#F6B24C]'
+                                      : 'text-[#ECD8DF]'
                                   }
                                 />
                               ))}
@@ -533,7 +571,7 @@ export function ItemDetailModal({
                           ) : null}
                         </div>
                         {rev.review ? (
-                          <p className="text-xs font-semibold text-espresso/80 pl-9 leading-snug">
+                          <p className="text-xs text-[#6E505A] pl-[42px] leading-relaxed">
                             “{rev.review}”
                           </p>
                         ) : null}
@@ -542,7 +580,7 @@ export function ItemDetailModal({
                   })}
 
                   {otherReviewsCount === 0 ? (
-                    <p className="text-[11px] font-semibold text-espresso/65 pt-0.5">
+                    <p className="pt-2.5 text-[11px] text-[#8A6A74]">
                       Anggota lain di Space ini juga bisa memberi rating & ulasannya sendiri.
                     </p>
                   ) : null}
@@ -558,39 +596,6 @@ export function ItemDetailModal({
           userCoords={userCoords}
           emoji={(CATEGORIES.find((c) => c.id === category) ?? CATEGORIES[4]).emoji}
         />
-
-        <div className="flex items-center gap-2 pt-1">
-          <StickerButton
-            type="submit"
-            variant="sage"
-            size="lg"
-            loading={saving}
-            className="flex-1"
-          >
-            Simpan Perubahan
-          </StickerButton>
-          {confirmDelete ? (
-            <StickerButton
-              type="button"
-              variant="pink"
-              size="lg"
-              loading={deleting}
-              onClick={() => void handleDelete()}
-            >
-              Yakin Hapus
-            </StickerButton>
-          ) : (
-            <StickerButton
-              type="button"
-              variant="cream"
-              size="lg"
-              aria-label="Hapus item"
-              onClick={() => setConfirmDelete(true)}
-            >
-              <Trash size={18} weight="duotone" />
-            </StickerButton>
-          )}
-        </div>
       </form>
     </BottomSheet>
   );

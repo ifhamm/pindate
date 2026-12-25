@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  CircleNotch,
   Crosshair,
   MagnifyingGlass,
   MapPin,
@@ -28,7 +29,6 @@ import {
   StickerBadge,
   StickerButton,
   StickerCard,
-  StickerInput,
 } from '../ui/StickerPrimitives.tsx';
 import { StickerMap, type StickerMapMarker } from './StickerMap.tsx';
 
@@ -210,22 +210,22 @@ export function MapsView({
     : '📍';
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
       {/* Search Bar langsung di atas peta */}
       <div className="relative">
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           <div className="relative flex-1">
-            <StickerInput
+            <input
               type="text"
               placeholder="Cari tempat / daerah (misal: Blok M, PIK, Braga)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="py-2.5 pl-9 pr-8 text-xs"
+              className="w-full rounded-2xl border border-[#F3DCE4] bg-white py-2.5 pl-9 pr-9 text-xs font-medium text-[#3A232B] placeholder:text-[#8A6A74]/75 shadow-soft-sm focus:border-[#F26A8D] focus:ring-2 focus:ring-[#F26A8D]/20 outline-none transition"
             />
             <MagnifyingGlass
               size={15}
               weight="duotone"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-espresso/60"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8A6A74]"
             />
             {searchQuery ? (
               <button
@@ -235,32 +235,32 @@ export function MapsView({
                   setSearchResults([]);
                 }}
                 aria-label="Hapus pencarian"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-espresso/60 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8A6A74] hover:text-[#3A232B] cursor-pointer"
               >
                 <X size={14} weight="bold" />
               </button>
             ) : null}
           </div>
           {searching ? (
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-espresso bg-cream">
-              <span className="h-4 w-4 rounded-full border-2 border-espresso border-t-pink animate-spin" />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#F3DCE4] bg-white shadow-soft-sm">
+              <CircleNotch size={16} weight="bold" className="animate-spin text-[#F26A8D]" />
             </div>
           ) : null}
         </div>
 
         {searchResults.length > 0 ? (
-          <ul className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border-2 border-espresso bg-cream p-1.5 shadow-sticker-dark space-y-1">
+          <ul className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-56 overflow-y-auto rose-scrollbar rounded-2xl border border-[#F3DCE4] bg-white shadow-soft divide-y divide-[#F5E6EC]">
             {searchResults.map((place, idx) => (
               <li key={`${place.latitude}-${place.longitude}-${idx}`}>
                 <button
                   type="button"
                   onClick={() => handleSelectSearchPlace(place)}
-                  className="w-full rounded-xl px-3 py-2 text-left cursor-pointer hover:bg-butter/40"
+                  className="w-full px-3.5 py-2.5 text-left cursor-pointer hover:bg-[#FFF7FA] transition-colors"
                 >
-                  <p className="font-display text-xs font-bold text-espresso truncate">
+                  <p className="font-display text-xs font-semibold text-[#3A232B] truncate">
                     {place.place_name}
                   </p>
-                  <p className="text-[11px] font-semibold text-espresso/65 truncate">
+                  <p className="text-[11px] text-[#8A6A74] truncate">
                     {place.address}
                   </p>
                 </button>
@@ -270,13 +270,15 @@ export function MapsView({
         ) : null}
       </div>
 
-      <div className="-mx-4 px-4 overflow-x-auto pb-1">
+      <div className="-mx-4 px-4 overflow-x-auto no-scrollbar pb-0.5">
         <div className="flex gap-2 w-max">
           <button
             type="button"
             onClick={() => setCategoryFilter('all')}
-            className={`rounded-full border-2 border-espresso px-3 py-1 font-display text-xs font-semibold cursor-pointer whitespace-nowrap ${
-              categoryFilter === 'all' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'
+            className={`rounded-full px-3.5 py-1.5 text-xs cursor-pointer whitespace-nowrap transition-colors ${
+              categoryFilter === 'all'
+                ? 'bg-[#3A232B] text-white font-semibold'
+                : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
             }`}
           >
             Semua
@@ -286,10 +288,10 @@ export function MapsView({
               key={cat.id}
               type="button"
               onClick={() => setCategoryFilter(cat.id)}
-              className={`rounded-full border-2 border-espresso px-3 py-1 font-display text-xs font-semibold cursor-pointer whitespace-nowrap ${
+              className={`rounded-full px-3.5 py-1.5 text-xs cursor-pointer whitespace-nowrap transition-colors ${
                 categoryFilter === cat.id
-                  ? `${cat.bgClass} shadow-sticker-dark`
-                  : 'bg-cream text-espresso/80'
+                  ? 'bg-[#3A232B] text-white font-semibold'
+                  : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
               }`}
             >
               {cat.emoji} {cat.label}
@@ -299,35 +301,35 @@ export function MapsView({
       </div>
 
       {pinningItem ? (
-        <StickerCard tone="butter" className="p-3.5 space-y-2.5">
+        <StickerCard tone="pink" className="p-4 space-y-2.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="font-display text-xs font-bold text-espresso">
+              <p className="font-display text-xs font-semibold text-[#B83258]">
                 📍 Geser Peta ke Lokasi (ala Gojek)
               </p>
-              <p className="text-xs font-semibold text-espresso/80 truncate">
+              <p className="text-xs text-[#6E505A] truncate">
                 Arahkan pin tengah ke lokasi:{' '}
-                <span className="font-bold text-espresso">{pinningItem.title}</span>
+                <span className="font-semibold text-[#3A232B]">{pinningItem.title}</span>
               </p>
             </div>
             <button
               type="button"
               onClick={cancelPinning}
               aria-label="Batal pasang titik"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-espresso bg-cream text-espresso cursor-pointer"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#8A6A74] hover:text-[#3A232B] cursor-pointer transition-colors"
             >
               <X size={14} weight="bold" />
             </button>
           </div>
 
           {pinError ? (
-            <p className="text-[11px] font-bold text-espresso bg-pink/50 rounded-xl px-2.5 py-1.5 border border-espresso/40">
+            <p className="text-[11px] font-medium text-[#B83258] bg-white rounded-xl px-3 py-1.5">
               {pinError}
             </p>
           ) : null}
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-espresso/75">
+            <span className="text-[11px] text-[#8A6A74] truncate">
               {draftPinCoords
                 ? `${draftPinCoords.latitude.toFixed(5)}, ${draftPinCoords.longitude.toFixed(5)}`
                 : 'Geser peta untuk memilih titik'}
@@ -343,7 +345,7 @@ export function MapsView({
               </StickerButton>
               <StickerButton
                 type="button"
-                variant="sage"
+                variant="plush"
                 size="sm"
                 loading={savingPin}
                 disabled={!draftPinCoords}
@@ -375,10 +377,10 @@ export function MapsView({
         />
 
         <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2">
-          <StickerBadge tone="cream" className="pointer-events-auto shadow-sticker">
-            <MapPin size={13} weight="duotone" />
+          <span className="pointer-events-auto inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#F3DCE4] bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#3A232B] shadow-soft-sm">
+            <MapPin size={13} weight="fill" className="text-[#F26A8D]" />
             {mappedItems.length} titik lokasi
-          </StickerBadge>
+          </span>
 
           <StickerButton
             type="button"
@@ -386,16 +388,16 @@ export function MapsView({
             size="sm"
             loading={geoLoading}
             onClick={() => void handleLocateMe()}
-            className="pointer-events-auto"
+            className="pointer-events-auto shadow-soft-sm"
           >
-            <Crosshair size={15} weight="duotone" />
+            <Crosshair size={14} weight="duotone" />
             Lokasi Saya
           </StickerButton>
         </div>
       </div>
 
       {geoError ? (
-        <StickerCard tone="butter" className="px-3.5 py-2.5 flex items-start gap-2 text-xs font-bold">
+        <StickerCard tone="butter" className="px-4 py-3 flex items-start gap-2 text-xs font-medium text-[#B86A14]">
           <WarningCircle size={16} weight="duotone" className="shrink-0 mt-0.5" />
           <span>{geoError}</span>
         </StickerCard>
@@ -403,27 +405,25 @@ export function MapsView({
 
       {selectedItem && !pinningItem ? (
         <StickerCard className="p-4 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <StickerBadge tone="butter">
-                  {(CATEGORIES.find((c) => c.id === selectedItem.category) ?? CATEGORIES[4]).emoji}{' '}
-                  {(CATEGORIES.find((c) => c.id === selectedItem.category) ?? CATEGORIES[4]).label}
-                </StickerBadge>
-                {selectedDistance ? (
-                  <StickerBadge tone="sage">{selectedDistance} dari kamu</StickerBadge>
-                ) : null}
-              </div>
-              <h3 className="font-display text-base font-bold text-espresso leading-snug">
-                {selectedItem.title}
-              </h3>
-              {selectedItem.place_name ? (
-                <p className="text-xs font-bold text-espresso/65 flex items-center gap-1 truncate">
-                  <MapPin size={13} weight="duotone" className="shrink-0" />
-                  {selectedItem.place_name}
-                </p>
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <StickerBadge tone="pink">
+                {(CATEGORIES.find((c) => c.id === selectedItem.category) ?? CATEGORIES[4]).emoji}{' '}
+                {(CATEGORIES.find((c) => c.id === selectedItem.category) ?? CATEGORIES[4]).label}
+              </StickerBadge>
+              {selectedDistance ? (
+                <StickerBadge tone="sage">{selectedDistance} dari kamu</StickerBadge>
               ) : null}
             </div>
+            <h3 className="font-display text-base font-semibold text-[#3A232B] leading-snug">
+              {selectedItem.title}
+            </h3>
+            {selectedItem.place_name ? (
+              <p className="text-xs text-[#8A6A74] flex items-center gap-1 truncate">
+                <MapPin size={13} weight="fill" className="shrink-0 text-[#F26A8D]" />
+                {selectedItem.place_name}
+              </p>
+            ) : null}
           </div>
 
           <div className="grid grid-cols-3 gap-2">
@@ -437,7 +437,7 @@ export function MapsView({
             </StickerButton>
             <StickerButton
               type="button"
-              variant="sage"
+              variant="pink"
               size="sm"
               onClick={() => onAddToItinerary(selectedItem)}
             >
@@ -457,7 +457,7 @@ export function MapsView({
               }
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1 rounded-xl border-2 border-espresso bg-pink px-2 py-1.5 font-display text-xs font-semibold text-espresso shadow-sticker-dark sticker-press"
+              className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-full border border-[#F3DCE4] bg-[#FFF7FA] px-3 py-1.5 font-display text-xs font-medium text-[#3A232B] hover:bg-[#FFE2EB] hover:text-[#B83258] transition-colors"
             >
               <NavigationArrow size={14} weight="duotone" />
               Maps
@@ -467,18 +467,18 @@ export function MapsView({
       ) : !pinningItem ? (
         <StickerCard className="p-5 text-center space-y-1.5">
           <p className="text-2xl" aria-hidden="true">🗺️</p>
-          <p className="font-display text-base font-bold text-espresso">
+          <p className="font-display text-base font-semibold text-[#3A232B]">
             Belum ada pin di peta
           </p>
-          <p className="text-xs font-semibold text-espresso/75">
-            Cari lokasi di atas atau ketuk <span className="font-bold text-espresso">+ Pin di Peta</span> pada item di bawah.
+          <p className="text-xs text-[#8A6A74]">
+            Cari lokasi di atas atau ketuk <span className="font-semibold text-[#3A232B]">+ Pin di Peta</span> pada item di bawah.
           </p>
         </StickerCard>
       ) : null}
 
       {unmappedItems.length > 0 ? (
         <div className="space-y-2">
-          <h3 className="font-display text-xs font-bold uppercase tracking-wider text-espresso/65 px-1">
+          <h3 className="text-xs font-semibold text-[#8A6A74] px-1">
             Belum ada koordinat ({unmappedItems.length})
           </h3>
           <div className="space-y-2">
@@ -487,23 +487,23 @@ export function MapsView({
               return (
                 <div
                   key={item.id}
-                  className={`rounded-2xl border-2 px-3 py-2 flex items-center justify-between gap-2 ${
+                  className={`rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-soft-sm transition-colors ${
                     isPinningThis
-                      ? 'border-espresso bg-butter/50 shadow-sticker-dark'
-                      : 'border-dashed border-sand bg-cream'
+                      ? 'border-[#F26A8D]/50 bg-[#FFF0F5]'
+                      : 'border-[#F3DCE4] bg-white'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => onSelectItem(item)}
-                    className="min-w-0 flex-1 text-left truncate font-display text-xs font-semibold text-espresso cursor-pointer"
+                    className="min-w-0 flex-1 text-left truncate font-display text-xs font-medium text-[#3A232B] cursor-pointer"
                   >
                     {(CATEGORIES.find((c) => c.id === item.category) ?? CATEGORIES[4]).emoji}{' '}
                     {item.title}
                   </button>
                   <StickerButton
                     type="button"
-                    variant={isPinningThis ? 'cream' : 'butter'}
+                    variant={isPinningThis ? 'cream' : 'pink'}
                     size="sm"
                     onClick={() =>
                       isPinningThis ? cancelPinning() : startPinning(item)

@@ -1,12 +1,5 @@
 import { useState } from 'react';
-import {
-  CaretDown,
-  CheckCircle,
-  Copy,
-  Key,
-  Plus,
-  UsersThree,
-} from '@phosphor-icons/react';
+import { CaretDown, CheckCircle, Copy, Key, Plus } from '@phosphor-icons/react';
 import { useSpaces } from '../../contexts/SpaceContext.tsx';
 import {
   BottomSheet,
@@ -36,11 +29,14 @@ export function SpaceSwitcher() {
       <button
         type="button"
         onClick={() => setListOpen(true)}
-        className="inline-flex max-w-[62%] items-center gap-1.5 rounded-full border-2 border-espresso bg-butter px-3 py-1.5 font-display text-xs font-semibold text-espresso shadow-sticker sticker-press cursor-pointer"
+        className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-[#F3DCE4] bg-white px-3 py-1.5 text-xs font-semibold text-[#3A232B] shadow-soft-sm hover:bg-[#FFF7FA] transition-colors cursor-pointer"
       >
-        <UsersThree size={16} weight="duotone" className="shrink-0" />
+        <span
+          className="h-2 w-2 shrink-0 rounded-full bg-[#F26A8D]"
+          aria-hidden="true"
+        />
         <span className="truncate">{activeSpace?.name ?? 'Pilih Space'}</span>
-        <CaretDown size={14} weight="duotone" className="shrink-0" />
+        <CaretDown size={13} weight="bold" className="shrink-0 text-[#8A6A74]" />
       </button>
 
       <BottomSheet
@@ -66,18 +62,20 @@ export function SpaceSwitcher() {
                     setListOpen(false);
                   }
                 }}
-                className={`rounded-2xl border-2 border-espresso p-3.5 cursor-pointer transition ${
-                  isActive ? 'bg-butter/60 shadow-sticker-dark' : 'bg-cream-soft'
+                className={`rounded-2xl border p-3.5 cursor-pointer transition-colors ${
+                  isActive
+                    ? 'bg-[#FFF0F5] border-[#F26A8D]/40'
+                    : 'bg-[#FFF7FA] border-[#F3DCE4] hover:border-[#F26A8D]/30'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate font-display text-sm font-bold text-espresso">
+                      <span className="truncate font-display text-sm font-semibold text-[#3A232B]">
                         {space.name}
                       </span>
                       {isActive ? (
-                        <CheckCircle size={16} weight="duotone" className="shrink-0 text-espresso" />
+                        <CheckCircle size={16} weight="fill" className="shrink-0 text-[#F26A8D]" />
                       ) : null}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -90,7 +88,7 @@ export function SpaceSwitcher() {
                           e.stopPropagation();
                           void handleCopyCode(space.id, space.invite_code);
                         }}
-                        className="inline-flex items-center gap-1 rounded-full border-2 border-espresso bg-cream px-2 py-0.5 text-[11px] font-bold tracking-wider text-espresso cursor-pointer"
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#F3DCE4] bg-white px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-[#6E505A] hover:bg-[#FFF0F5] cursor-pointer transition-colors"
                       >
                         <Copy size={12} weight="duotone" />
                         {copiedId === space.id ? 'Tersalin!' : space.invite_code}
@@ -105,14 +103,14 @@ export function SpaceSwitcher() {
           <div className="grid grid-cols-2 gap-2.5 pt-2">
             <StickerButton
               type="button"
-              variant="sage"
+              variant="pink"
               size="md"
               onClick={() => {
                 setListOpen(false);
                 setModalMode('create');
               }}
             >
-              <Plus size={16} weight="duotone" />
+              <Plus size={16} weight="bold" />
               Buat Space
             </StickerButton>
             <StickerButton

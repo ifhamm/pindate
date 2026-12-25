@@ -199,7 +199,7 @@ export function GachaView({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2 rounded-2xl border-2 border-espresso bg-cream p-1 shadow-sticker">
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-[#FDEBF1] p-1">
         <button
           type="button"
           onClick={() => {
@@ -207,10 +207,10 @@ export function GachaView({
             setWinnerCustom(null);
             setNotice(null);
           }}
-          className={`rounded-xl py-2 font-display text-xs font-semibold cursor-pointer ${
+          className={`rounded-full py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
             mode === 'wishlist'
-              ? 'bg-pink border-2 border-espresso text-espresso'
-              : 'border-2 border-transparent text-espresso/65'
+              ? 'bg-white text-[#3A232B] font-semibold shadow-soft-sm'
+              : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
           }`}
         >
           Dari Wishlist
@@ -222,10 +222,10 @@ export function GachaView({
             setWinnerItem(null);
             setNotice(null);
           }}
-          className={`rounded-xl py-2 font-display text-xs font-semibold cursor-pointer ${
+          className={`rounded-full py-2 text-xs whitespace-nowrap cursor-pointer transition-all ${
             mode === 'custom'
-              ? 'bg-butter border-2 border-espresso text-espresso'
-              : 'border-2 border-transparent text-espresso/65'
+              ? 'bg-white text-[#3A232B] font-semibold shadow-soft-sm'
+              : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
           }`}
         >
           Pilihan Cepat
@@ -234,13 +234,15 @@ export function GachaView({
 
       {mode === 'wishlist' ? (
         <div className="space-y-2.5">
-          <div className="-mx-4 px-4 overflow-x-auto pb-1">
+          <div className="-mx-4 px-4 overflow-x-auto no-scrollbar pb-0.5">
             <div className="flex gap-2 w-max">
               <button
                 type="button"
                 onClick={() => setCategoryFilter('all')}
-                className={`rounded-full border-2 border-espresso px-3 py-1 font-display text-xs font-semibold cursor-pointer whitespace-nowrap ${
-                  categoryFilter === 'all' ? 'bg-espresso text-cream' : 'bg-cream text-espresso'
+                className={`rounded-full px-3.5 py-1.5 text-xs cursor-pointer whitespace-nowrap transition-colors ${
+                  categoryFilter === 'all'
+                    ? 'bg-[#3A232B] text-white font-semibold'
+                    : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
                 }`}
               >
                 Semua
@@ -250,10 +252,10 @@ export function GachaView({
                   key={cat.id}
                   type="button"
                   onClick={() => setCategoryFilter(cat.id)}
-                  className={`rounded-full border-2 border-espresso px-3 py-1 font-display text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                  className={`rounded-full px-3.5 py-1.5 text-xs cursor-pointer whitespace-nowrap transition-colors ${
                     categoryFilter === cat.id
-                      ? `${cat.bgClass} shadow-sticker-dark`
-                      : 'bg-cream text-espresso/80'
+                      ? 'bg-[#3A232B] text-white font-semibold'
+                      : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
                   }`}
                 >
                   {cat.emoji} {cat.label}
@@ -268,10 +270,10 @@ export function GachaView({
                 key={opt.value}
                 type="button"
                 onClick={() => void handleSelectRadius(opt.value)}
-                className={`rounded-full border-2 border-espresso px-2.5 py-1 font-display text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 ${
+                className={`rounded-full px-3 py-1 text-[11px] whitespace-nowrap cursor-pointer inline-flex items-center gap-1 transition-colors ${
                   radiusKm === opt.value
-                    ? 'bg-sage shadow-sticker-dark'
-                    : 'bg-cream text-espresso/80'
+                    ? 'bg-[#FFE2EB] text-[#B83258] ring-1 ring-[#F26A8D]/40 font-semibold'
+                    : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
                 }`}
               >
                 {opt.value > 0 ? <Crosshair size={12} weight="duotone" /> : null}
@@ -281,13 +283,13 @@ export function GachaView({
           </div>
 
           {geoLoading ? (
-            <p className="text-[11px] font-bold text-espresso/70">
+            <p className="text-xs font-medium text-[#8A6A74]">
               Sedang mengambil lokasi GPS kamu...
             </p>
           ) : null}
 
           {geoError && radiusKm > 0 ? (
-            <StickerCard tone="butter" className="px-3.5 py-2.5 text-xs font-bold flex items-start gap-2">
+            <StickerCard tone="butter" className="px-4 py-3 text-xs font-medium text-[#B86A14] flex items-start gap-2">
               <WarningCircle size={15} weight="duotone" className="shrink-0 mt-0.5" />
               {geoError}
             </StickerCard>
@@ -310,7 +312,7 @@ export function GachaView({
             />
             <StickerButton
               type="button"
-              variant="sage"
+              variant="pink"
               size="md"
               onClick={handleAddCustomOption}
               aria-label="Tambah opsi"
@@ -323,7 +325,7 @@ export function GachaView({
             {customOptions.map((opt) => (
               <span
                 key={opt}
-                className="inline-flex items-center gap-1 rounded-full border-2 border-espresso bg-butter/70 px-3 py-1 font-display text-xs font-semibold text-espresso"
+                className="inline-flex items-center gap-1 rounded-full bg-[#FFE2EB] px-3 py-1 text-xs font-semibold text-[#B83258]"
               >
                 {opt}
                 <button
@@ -332,7 +334,7 @@ export function GachaView({
                     setCustomOptions((prev) => prev.filter((item) => item !== opt))
                   }
                   aria-label={`Hapus ${opt}`}
-                  className="cursor-pointer"
+                  className="cursor-pointer hover:text-[#3A232B]"
                 >
                   <X size={12} weight="bold" />
                 </button>
@@ -342,11 +344,11 @@ export function GachaView({
         </StickerCard>
       )}
 
-      {/* Mesin Kapsul Gacha Soft Sticker */}
-      <StickerCard tone="cream" className="p-5 text-center space-y-4">
+      {/* Mesin Kapsul Gacha Sakura Plush */}
+      <StickerCard className="p-5 text-center space-y-4">
         <div className="flex justify-center">
-          <StickerBadge tone="butter">
-            <Sparkle size={13} weight="duotone" />
+          <StickerBadge tone="pink">
+            <Sparkle size={13} weight="fill" />
             {mode === 'wishlist'
               ? `${wishlistCandidates.length} kapsul siap diundi`
               : `${customOptions.length} pilihan siap diundi`}
@@ -354,22 +356,22 @@ export function GachaView({
         </div>
 
         <div
-          className={`relative mx-auto flex h-36 w-48 items-center justify-center overflow-hidden rounded-[2.5rem] border-[3px] border-espresso bg-cream-soft shadow-sticker-dark transition-transform duration-150 ${
+          className={`relative mx-auto flex h-36 w-52 items-center justify-center overflow-hidden rounded-[2.25rem] border border-[#F3DCE4] bg-[#FFF7FA] transition-transform duration-150 ${
             rolling ? 'animate-bounce' : ''
           }`}
         >
-          <div className="flex flex-wrap items-center justify-center gap-2 p-4">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 p-4">
             {[
-              { bg: 'bg-pink', emoji: '🍜' },
-              { bg: 'bg-butter', emoji: '☕' },
-              { bg: 'bg-sage', emoji: '🎬' },
-              { bg: 'bg-sand', emoji: '🛍️' },
-              { bg: 'bg-pink', emoji: '✨' },
-              { bg: 'bg-butter', emoji: '💖' },
+              { bg: 'bg-[#FFE2EB]', emoji: '🍜' },
+              { bg: 'bg-[#FFF3E0]', emoji: '☕' },
+              { bg: 'bg-[#E6F5EC]', emoji: '🎬' },
+              { bg: 'bg-[#EFE8FA]', emoji: '🛍️' },
+              { bg: 'bg-[#FFF0F5]', emoji: '✨' },
+              { bg: 'bg-[#FCE8EF]', emoji: '💖' },
             ].map((cap, idx) => (
               <span
                 key={idx}
-                className={`flex h-11 w-11 items-center justify-center rounded-full border-2 border-espresso text-lg shadow-sticker ${cap.bg} ${
+                className={`flex h-11 w-11 items-center justify-center rounded-full ring-2 ring-white shadow-soft-sm text-lg transition-transform ${cap.bg} ${
                   rolling ? 'rotate-12 scale-95' : ''
                 }`}
               >
@@ -381,18 +383,18 @@ export function GachaView({
 
         <StickerButton
           type="button"
-          variant="pink"
+          variant="plush"
           size="lg"
           loading={rolling}
           onClick={handlePullGacha}
-          className="w-full"
+          className="w-full rounded-2xl py-3.5"
         >
-          <DiceFive size={22} weight="duotone" />
+          <DiceFive size={21} weight="duotone" />
           {rolling ? 'Mengocok Kapsul...' : 'Tarik Gacha!'}
         </StickerButton>
 
         {notice ? (
-          <div className="rounded-2xl border-2 border-espresso bg-butter/60 px-3.5 py-2.5 text-xs font-bold text-espresso">
+          <div className="rounded-2xl bg-[#FFF3E0] px-4 py-3 text-xs font-medium text-[#B86A14]">
             {notice}
           </div>
         ) : null}
@@ -400,22 +402,20 @@ export function GachaView({
 
       {mode === 'wishlist' && winnerItem ? (
         <StickerCard
-          tone="butter"
-          darkShadow
-          className={`p-5 space-y-3 text-center transition-all ${
+          className={`border-[#F26A8D]/40 p-5 space-y-3 text-center transition-all ${
             rolling ? 'opacity-80 scale-[0.98]' : 'opacity-100 scale-100'
           }`}
         >
           <StickerBadge tone="pink">
-            <Sparkle size={13} weight="duotone" />
+            <Sparkle size={13} weight="fill" />
             {rolling ? 'Kapsul keluar...' : 'Kamu Dapat Ini!'}
           </StickerBadge>
 
           <div className="space-y-1">
-            <h2 className="font-display text-xl font-bold text-espresso leading-snug">
+            <h2 className="font-display text-xl font-semibold text-[#3A232B] leading-snug">
               {winnerItem.title}
             </h2>
-            <p className="text-xs font-bold text-espresso/75">
+            <p className="text-xs font-medium text-[#8A6A74]">
               {(CATEGORIES.find((c) => c.id === winnerItem.category) ?? CATEGORIES[4]).emoji}{' '}
               {(CATEGORIES.find((c) => c.id === winnerItem.category) ?? CATEGORIES[4]).label}
               {winnerDistance ? ` · ${winnerDistance} dari kamu` : ''}
@@ -427,7 +427,7 @@ export function GachaView({
               <div className="grid grid-cols-2 gap-2">
                 <StickerButton
                   type="button"
-                  variant="sage"
+                  variant="pink"
                   size="sm"
                   onClick={() => onAddToItinerary(winnerItem)}
                 >
@@ -459,7 +459,7 @@ export function GachaView({
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-espresso bg-pink px-3 py-2 font-display text-xs font-semibold text-espresso shadow-sticker-dark sticker-press"
+                className="w-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border border-[#F3DCE4] bg-[#FFF7FA] px-3 py-2.5 font-display text-xs font-medium text-[#3A232B] hover:bg-[#FFE2EB] hover:text-[#B83258] transition-colors"
               >
                 Buka Lokasi / Link
                 <ArrowSquareOut size={14} weight="duotone" />
@@ -470,16 +470,12 @@ export function GachaView({
       ) : null}
 
       {mode === 'custom' && winnerCustom ? (
-        <StickerCard
-          tone="butter"
-          darkShadow
-          className="p-5 space-y-2 text-center"
-        >
+        <StickerCard className="border-[#F26A8D]/40 p-5 space-y-2 text-center">
           <StickerBadge tone="sage">
-            <Sparkle size={13} weight="duotone" />
+            <Sparkle size={13} weight="fill" />
             {rolling ? 'Mengundi...' : 'Takdir Memilih:'}
           </StickerBadge>
-          <h2 className="font-display text-2xl font-bold text-espresso">
+          <h2 className="font-display text-2xl font-semibold text-[#3A232B]">
             {winnerCustom}
           </h2>
         </StickerCard>

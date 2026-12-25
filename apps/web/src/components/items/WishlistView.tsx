@@ -63,18 +63,30 @@ export function WishlistView({
 
   return (
     <div className="space-y-4">
-      <StickerButton
+      <button
         type="button"
-        variant="butter"
-        size="md"
-        className="w-full"
         onClick={() => setRandomizerOpen(true)}
+        className="w-full btn-plush rounded-2xl py-3.5 px-4 flex items-center justify-between gap-3 cursor-pointer text-left"
       >
-        <Shuffle size={18} weight="duotone" />
-        Bingung mau ke mana? ({randomizerCandidates.length})
-      </StickerButton>
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white">
+            <Shuffle size={18} weight="bold" />
+          </span>
+          <div className="min-w-0">
+            <p className="font-display text-[15px] font-semibold text-white leading-tight truncate">
+              Bingung mau ke mana?
+            </p>
+            <p className="text-[11px] font-medium text-white/85 truncate">
+              Ketuk buat acak ide kencan hari ini
+            </p>
+          </div>
+        </div>
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-white/20 px-2.5 py-1 font-display text-xs font-semibold text-white">
+          Acak ({randomizerCandidates.length})
+        </span>
+      </button>
 
-      <div className="grid grid-cols-4 gap-1.5 rounded-2xl border-2 border-espresso bg-cream p-1 shadow-sticker">
+      <div className="grid grid-cols-4 gap-1 rounded-full bg-[#FDEBF1] p-1">
         {(
           [
             { id: 'all', label: 'Semua', count: counts.all },
@@ -87,26 +99,26 @@ export function WishlistView({
             key={tab.id}
             type="button"
             onClick={() => setStatusFilter(tab.id)}
-            className={`rounded-xl py-1.5 font-display text-xs font-semibold cursor-pointer transition ${
+            className={`rounded-full py-1.5 text-xs whitespace-nowrap cursor-pointer transition-all ${
               statusFilter === tab.id
-                ? 'bg-pink border-2 border-espresso text-espresso'
-                : 'border-2 border-transparent text-espresso/65'
+                ? 'bg-white text-[#3A232B] font-semibold shadow-soft-sm'
+                : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
             }`}
           >
-            {tab.label} <span className="opacity-75">{tab.count}</span>
+            {tab.label} <span className="opacity-65">{tab.count}</span>
           </button>
         ))}
       </div>
 
-      <div className="-mx-4 px-4 overflow-x-auto pb-1">
+      <div className="-mx-4 px-4 overflow-x-auto no-scrollbar pb-0.5">
         <div className="flex gap-2 w-max">
           <button
             type="button"
             onClick={() => setCategoryFilter('all')}
-            className={`rounded-full border-2 border-espresso px-3 py-1 font-display text-xs font-semibold cursor-pointer whitespace-nowrap ${
+            className={`rounded-full px-3.5 py-1.5 text-xs cursor-pointer whitespace-nowrap transition-colors ${
               categoryFilter === 'all'
-                ? 'bg-espresso text-cream'
-                : 'bg-cream text-espresso'
+                ? 'bg-[#3A232B] text-white font-semibold'
+                : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
             }`}
           >
             Semua
@@ -116,10 +128,10 @@ export function WishlistView({
               key={cat.id}
               type="button"
               onClick={() => setCategoryFilter(cat.id)}
-              className={`rounded-full border-2 border-espresso px-3 py-1 font-display text-xs font-semibold cursor-pointer whitespace-nowrap ${
+              className={`rounded-full px-3.5 py-1.5 text-xs cursor-pointer whitespace-nowrap transition-colors ${
                 categoryFilter === cat.id
-                  ? `${cat.bgClass} shadow-sticker-dark`
-                  : 'bg-cream text-espresso/80'
+                  ? 'bg-[#3A232B] text-white font-semibold'
+                  : 'bg-white border border-[#F3DCE4] text-[#6E505A] font-medium hover:border-[#F26A8D]/40'
               }`}
             >
               {cat.emoji} {cat.label}
@@ -129,7 +141,7 @@ export function WishlistView({
       </div>
 
       {error ? (
-        <StickerCard tone="pink" className="p-4 flex items-center gap-2 text-xs font-bold">
+        <StickerCard tone="pink" className="p-4 flex items-center gap-2 text-xs font-semibold text-[#B83258]">
           <WarningCircle size={18} weight="duotone" className="shrink-0" />
           <span>{error}</span>
         </StickerCard>
@@ -140,7 +152,7 @@ export function WishlistView({
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-28 rounded-3xl border-2 border-espresso/20 bg-cream animate-pulse"
+              className="h-[116px] rounded-[22px] border border-[#F3DCE4] bg-white animate-pulse"
             />
           ))}
         </div>
@@ -149,16 +161,16 @@ export function WishlistView({
           <p className="text-3xl" aria-hidden="true">
             📌
           </p>
-          <h2 className="font-display text-lg font-bold text-espresso">
+          <h2 className="font-display text-lg font-semibold text-[#3A232B]">
             {items.length === 0 ? 'Space ini masih kosong' : 'Belum ada item yang cocok'}
           </h2>
-          <p className="text-sm font-semibold text-espresso/75">
+          <p className="text-sm text-[#8A6A74] leading-relaxed">
             {items.length === 0
-              ? 'Salin link video TikTok atau Reels/Post Instagram lalu tekan tombol + Tempel Link di bawah.'
+              ? 'Salin link video TikTok atau Reels/Post Instagram lalu tekan tombol + di bawah.'
               : 'Coba ganti filter status atau kategori untuk melihat item lainnya.'}
           </p>
           {items.length === 0 ? (
-            <StickerButton type="button" variant="pink" size="md" onClick={onPasteClick}>
+            <StickerButton type="button" variant="plush" size="md" onClick={onPasteClick}>
               + Tempel Link Pertama
             </StickerButton>
           ) : null}

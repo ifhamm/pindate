@@ -112,9 +112,9 @@ export interface CategoryMeta {
 }
 
 export const CATEGORIES: CategoryMeta[] = [
-  { id: 'kuliner', label: 'Kuliner', emoji: '🍜', bgClass: 'bg-butter', hex: '#FFE599' },
-  { id: 'date', label: 'Date/Nongkrong', emoji: '☕', bgClass: 'bg-pink', hex: '#FFB5C2' },
-  { id: 'nonton', label: 'Nonton', emoji: '🎬', bgClass: 'bg-sage', hex: '#B8D8BA' },
-  { id: 'kado', label: 'Kado/Barang', emoji: '🛍️', bgClass: 'bg-sand', hex: '#E8D5C4' },
-  { id: 'lainnya', label: 'Lainnya', emoji: '✨', bgClass: 'bg-cream-soft', hex: '#FAF6F0' },
+  { id: 'kuliner', label: 'Kuliner', emoji: '🍜', bgClass: 'bg-[#FFF3E0]', hex: '#FFE6C2' },
+  { id: 'date', label: 'Date/Nongkrong', emoji: '☕', bgClass: 'bg-[#FFE2EB]', hex: '#FFD0DF' },
+  { id: 'nonton', label: 'Nonton', emoji: '🎬', bgClass: 'bg-[#EFE8FA]', hex: '#E5D9F8' },
+  { id: 'kado', label: 'Kado/Barang', emoji: '🛍️', bgClass: 'bg-[#FCE8EF]', hex: '#F9D6E2' },
+  { id: 'lainnya', label: 'Lainnya', emoji: '✨', bgClass: 'bg-[#FFF0F5]', hex: '#FFE4EE' },
 ];

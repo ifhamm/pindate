@@ -26,28 +26,30 @@ export function AppShell({
   children,
 }: AppShellProps) {
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md bg-cream-soft flex flex-col">
-      <header className="sticky top-0 z-30 border-b-2 border-espresso bg-cream px-3.5 pb-3 safe-top flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 shrink-0">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-espresso bg-pink shadow-sticker">
-            <MapPin size={20} weight="duotone" className="text-espresso" />
+    <div className="mx-auto min-h-dvh w-full max-w-md bg-[#FFF5F8] flex flex-col">
+      <header className="sticky top-0 z-30 bg-[#FFF5F8]/85 backdrop-blur-md border-b border-[#F3DCE4]/60 px-4 pb-3 safe-top flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#FFE2EB] text-[#F26A8D]">
+            <MapPin size={20} weight="duotone" />
           </div>
-          <span className="font-display text-base font-bold text-espresso">
+          <span className="font-display text-[17px] font-semibold text-[#3A232B]">
             PinDate
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1 justify-end">
           <SpaceSwitcher />
           <button
             type="button"
             onClick={() => onTabChange('profile')}
             aria-label="Profil"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-espresso cursor-pointer sticker-press ${
-              activeTab === 'profile' ? 'bg-sage shadow-sticker-dark' : 'bg-cream-soft shadow-sticker'
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full cursor-pointer transition-colors ${
+              activeTab === 'profile'
+                ? 'bg-[#F26A8D] text-white'
+                : 'bg-[#FFE2EB]/70 text-[#B83258] hover:bg-[#FFE2EB]'
             }`}
           >
-            <UserCircle size={20} weight="duotone" className="text-espresso" />
+            <UserCircle size={20} weight="duotone" />
           </button>
         </div>
       </header>
@@ -56,32 +58,32 @@ export function AppShell({
 
       <nav
         aria-label="Navigasi utama"
-        className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t-2 border-espresso bg-cream px-2 pt-2 safe-bottom"
+        className="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 bg-white/95 backdrop-blur-md border-t border-[#F3DCE4] px-2.5 pt-2 safe-bottom"
       >
         <div className="grid grid-cols-5 items-center gap-1">
           <button
             type="button"
             onClick={() => onTabChange('wishlist')}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 font-display text-[11px] font-semibold cursor-pointer transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[11px] cursor-pointer transition-colors ${
               activeTab === 'wishlist'
-                ? 'bg-butter/80 border-2 border-espresso text-espresso'
-                : 'border-2 border-transparent text-espresso/65'
+                ? 'bg-[#FFF0F5] text-[#F26A8D] font-semibold'
+                : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
             }`}
           >
-            <BookmarkSimple size={20} weight="duotone" />
+            <BookmarkSimple size={20} weight={activeTab === 'wishlist' ? 'fill' : 'duotone'} />
             <span>Wishlist</span>
           </button>
 
           <button
             type="button"
             onClick={() => onTabChange('maps')}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 font-display text-[11px] font-semibold cursor-pointer transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[11px] cursor-pointer transition-colors ${
               activeTab === 'maps'
-                ? 'bg-sage/80 border-2 border-espresso text-espresso'
-                : 'border-2 border-transparent text-espresso/65'
+                ? 'bg-[#FFF0F5] text-[#F26A8D] font-semibold'
+                : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
             }`}
           >
-            <MapTrifold size={20} weight="duotone" />
+            <MapTrifold size={20} weight={activeTab === 'maps' ? 'fill' : 'duotone'} />
             <span>Maps</span>
           </button>
 
@@ -91,35 +93,35 @@ export function AppShell({
               onClick={onPasteClick}
               aria-label="+ Tempel Link"
               title="+ Tempel Link"
-              className="flex h-13 w-13 items-center justify-center rounded-2xl border-2 border-espresso bg-pink text-espresso shadow-sticker-dark sticker-press cursor-pointer -mt-5"
+              className="flex h-13 w-13 items-center justify-center rounded-2xl btn-plush text-white cursor-pointer -mt-5"
             >
-              <Plus size={26} weight="bold" />
+              <Plus size={24} weight="bold" />
             </button>
           </div>
 
           <button
             type="button"
             onClick={() => onTabChange('itinerary')}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 font-display text-[11px] font-semibold cursor-pointer transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[11px] cursor-pointer transition-colors ${
               activeTab === 'itinerary'
-                ? 'bg-sand/90 border-2 border-espresso text-espresso'
-                : 'border-2 border-transparent text-espresso/65'
+                ? 'bg-[#FFF0F5] text-[#F26A8D] font-semibold'
+                : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
             }`}
           >
-            <Path size={20} weight="duotone" />
+            <Path size={20} weight={activeTab === 'itinerary' ? 'fill' : 'duotone'} />
             <span>Rute</span>
           </button>
 
           <button
             type="button"
             onClick={() => onTabChange('gacha')}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 font-display text-[11px] font-semibold cursor-pointer transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-[11px] cursor-pointer transition-colors ${
               activeTab === 'gacha'
-                ? 'bg-pink/80 border-2 border-espresso text-espresso'
-                : 'border-2 border-transparent text-espresso/65'
+                ? 'bg-[#FFF0F5] text-[#F26A8D] font-semibold'
+                : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
             }`}
           >
-            <DiceFive size={20} weight="duotone" />
+            <DiceFive size={20} weight={activeTab === 'gacha' ? 'fill' : 'duotone'} />
             <span>Gacha</span>
           </button>
         </div>

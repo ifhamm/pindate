@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { CircleNotch } from '@phosphor-icons/react';
 import type { Coordinates } from '../../lib/geo.ts';
 
 export interface StickerMapMarker {
@@ -51,7 +52,7 @@ const MAP_STYLES = {
 
 type MapTheme = keyof typeof MAP_STYLES;
 
-function applySoftStickerPalette(map: maplibregl.Map) {
+function applySakuraPalette(map: maplibregl.Map) {
   const style = map.getStyle();
   if (!style?.layers) return;
 
@@ -59,10 +60,10 @@ function applySoftStickerPalette(map: maplibregl.Map) {
     const id = layer.id.toLowerCase();
     try {
       if (layer.type === 'background') {
-        map.setPaintProperty(layer.id, 'background-color', '#FAF6F0');
+        map.setPaintProperty(layer.id, 'background-color', '#FFF5F8');
       } else if (layer.type === 'fill') {
         if (id.includes('water')) {
-          map.setPaintProperty(layer.id, 'fill-color', '#CBE4F9');
+          map.setPaintProperty(layer.id, 'fill-color', '#D2E8FA');
         } else if (
           id.includes('park') ||
           id.includes('grass') ||
@@ -70,9 +71,9 @@ function applySoftStickerPalette(map: maplibregl.Map) {
           id.includes('green') ||
           id.includes('meadow')
         ) {
-          map.setPaintProperty(layer.id, 'fill-color', '#D8ECCF');
+          map.setPaintProperty(layer.id, 'fill-color', '#DDF0DE');
         } else if (id.includes('building')) {
-          map.setPaintProperty(layer.id, 'fill-color', '#EFE5D8');
+          map.setPaintProperty(layer.id, 'fill-color', '#F7EAEF');
         }
       }
     } catch {
@@ -82,9 +83,11 @@ function applySoftStickerPalette(map: maplibregl.Map) {
 }
 
 function createMarkerElement(marker: StickerMapMarker): HTMLDivElement {
-  const bg = marker.bgHex ?? '#FFE599';
+  const bg = marker.bgHex ?? '#FFE2EB';
   const size = marker.selected ? 42 : 34;
-  const shadow = marker.selected ? '3px 3px 0 #3D312A' : '2px 2px 0 #3D312A';
+  const shadow = marker.selected
+    ? '0 0 0 4px rgba(242, 106, 141, 0.28), 0 6px 14px rgba(58, 35, 43, 0.2)'
+    : '0 4px 12px rgba(58, 35, 43, 0.2)';
   const scale = marker.selected ? 'scale(1.08)' : 'scale(1)';
 
   const el = document.createElement('div');
@@ -92,22 +95,22 @@ function createMarkerElement(marker: StickerMapMarker): HTMLDivElement {
   el.style.height = `${size}px`;
   el.style.borderRadius = '9999px';
   el.style.background = bg;
-  el.style.border = '2.5px solid #3D312A';
+  el.style.border = '2.5px solid #FFFFFF';
   el.style.boxShadow = shadow;
   el.style.display = 'flex';
   el.style.alignItems = 'center';
   el.style.justifyContent = 'center';
   el.style.cursor = 'pointer';
   el.style.transform = scale;
-  el.style.transition = 'transform 120ms ease';
+  el.style.transition = 'transform 120ms ease, box-shadow 120ms ease';
 
   if (marker.number !== undefined) {
     const span = document.createElement('span');
     span.textContent = String(marker.number);
     span.style.fontFamily = 'Fredoka, sans-serif';
-    span.style.fontWeight = '700';
+    span.style.fontWeight = '600';
     span.style.fontSize = '14px';
-    span.style.color = '#3D312A';
+    span.style.color = '#3A232B';
     el.appendChild(span);
   } else {
     const span = document.createElement('span');
@@ -133,8 +136,7 @@ function createUserElement(): HTMLDivElement {
   halo.style.position = 'absolute';
   halo.style.inset = '-6px';
   halo.style.borderRadius = '9999px';
-  halo.style.background = 'rgba(255, 181, 194, 0.48)';
-  halo.style.border = '1.5px solid #3D312A';
+  halo.style.background = 'rgba(242, 106, 141, 0.28)';
 
   const dot = document.createElement('div');
   dot.style.position = 'relative';
@@ -142,8 +144,9 @@ function createUserElement(): HTMLDivElement {
   dot.style.width = '14px';
   dot.style.height = '14px';
   dot.style.borderRadius = '9999px';
-  dot.style.background = '#FFB5C2';
-  dot.style.border = '2.5px solid #3D312A';
+  dot.style.background = '#F26A8D';
+  dot.style.border = '2.5px solid #FFFFFF';
+  dot.style.boxShadow = '0 2px 8px rgba(242, 106, 141, 0.45)';
 
   outer.appendChild(halo);
   outer.appendChild(dot);
@@ -189,7 +192,7 @@ function syncRouteLayer(map: maplibregl.Map, routePoints?: Coordinates[]) {
         'line-cap': 'round',
       },
       paint: {
-        'line-color': '#3D312A',
+        'line-color': '#F26A8D',
         'line-width': 3.5,
         'line-dasharray': [2, 2],
         'line-opacity': 0.85,
@@ -266,7 +269,7 @@ export function StickerMap({
     );
 
     const handleStyleLoad = () => {
-      applySoftStickerPalette(map);
+      applySakuraPalette(map);
       syncRouteLayer(map, routePointsRef.current);
       setMapLoading(false);
     };
@@ -451,7 +454,7 @@ export function StickerMap({
 
   return (
     <div
-      className={`relative isolate w-full overflow-hidden rounded-3xl border-2 border-espresso bg-cream-soft shadow-sticker ${heightClass} ${className}`}
+      className={`relative isolate w-full overflow-hidden rounded-[24px] border border-[#F3DCE4] bg-[#FFF7FA] shadow-soft ${heightClass} ${className}`}
     >
       <div
         ref={containerRef}
@@ -463,7 +466,7 @@ export function StickerMap({
         type="button"
         onClick={() => setTheme((t) => (t === 'cozy' ? 'bright' : 'cozy'))}
         aria-label="Ganti tema peta"
-        className="absolute bottom-3 left-3 z-20 rounded-full border-2 border-espresso bg-cream/95 px-2.5 py-1 font-display text-[10px] font-bold text-espresso shadow-sticker cursor-pointer sticker-press"
+        className="absolute bottom-3 left-3 z-20 rounded-full border border-[#F3DCE4] bg-white/95 px-3 py-1 font-display text-[11px] font-medium text-[#3A232B] shadow-soft-sm hover:bg-[#FFF7FA] transition-colors cursor-pointer whitespace-nowrap"
       >
         {theme === 'cozy' ? '🎨 Cozy' : '☀️ Terang'}
       </button>
@@ -473,7 +476,7 @@ export function StickerMap({
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
           <div className="relative flex flex-col items-center">
             <div
-              className={`flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-espresso bg-pink shadow-sticker-dark transition-transform duration-150 ${
+              className={`flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white bg-[#F26A8D] center-pin-shadow transition-transform duration-150 ${
                 isMoving ? '-translate-y-7 scale-110' : '-translate-y-4 scale-100'
               }`}
             >
@@ -482,8 +485,8 @@ export function StickerMap({
               </span>
             </div>
             <div
-              className={`h-2 w-4 rounded-full bg-espresso/35 transition-transform duration-150 ${
-                isMoving ? 'scale-75 opacity-60' : 'scale-100 opacity-90'
+              className={`h-2 w-4 rounded-full bg-[#3A232B]/25 transition-transform duration-150 ${
+                isMoving ? 'scale-75 opacity-55' : 'scale-100 opacity-90'
               }`}
             />
           </div>
@@ -491,9 +494,9 @@ export function StickerMap({
       ) : null}
 
       {mapLoading ? (
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-cream-soft/75 backdrop-blur-[1px]">
-          <div className="inline-flex items-center gap-2 rounded-full border-2 border-espresso bg-cream px-3 py-1.5 font-display text-xs font-semibold text-espresso shadow-sticker">
-            <span className="h-3.5 w-3.5 rounded-full border-2 border-espresso border-t-pink animate-spin" />
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#FFF5F8]/75 backdrop-blur-[1px]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#F3DCE4] bg-white px-3.5 py-1.5 font-display text-xs font-medium text-[#3A232B] shadow-soft-sm">
+            <CircleNotch size={14} weight="bold" className="animate-spin text-[#F26A8D]" />
             Memuat peta vektor...
           </div>
         </div>

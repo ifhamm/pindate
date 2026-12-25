@@ -74,37 +74,37 @@ export function RandomizerModal({
   return (
     <BottomSheet open={open} onClose={onClose} title="Bingung mau ke mana?">
       {candidates.length === 0 ? (
-        <div className="rounded-3xl border-2 border-dashed border-sand bg-cream-soft p-6 text-center space-y-3">
+        <div className="rounded-2xl bg-[#FFF7FA] p-6 text-center space-y-3">
           <p className="text-3xl" aria-hidden="true">
             🫧
           </p>
-          <h3 className="font-display text-lg font-bold text-espresso">
+          <h3 className="font-display text-lg font-semibold text-[#3A232B]">
             Wishlist masih kosong
           </h3>
-          <p className="text-sm font-semibold text-espresso/75">
+          <p className="text-sm text-[#8A6A74] leading-relaxed">
             Belum ada item berstatus Wishlist pada filter kategori ini. Tambahkan link dulu atau pilih kategori &ldquo;Semua&rdquo; ya!
           </p>
-          <StickerButton type="button" variant="butter" onClick={onClose}>
+          <StickerButton type="button" variant="pink" onClick={onClose}>
             Oke, mengerti
           </StickerButton>
         </div>
       ) : (
         <div className="space-y-4">
           <div
-            className={`rounded-3xl border-2 border-espresso p-5 text-center space-y-3 transition-transform duration-150 ${
-              rolling ? 'bg-butter/60 scale-[0.98] -rotate-1' : 'bg-butter shadow-sticker-dark scale-100 rotate-0'
+            className={`rounded-[24px] border border-[#F3DCE4] bg-[#FFF7FA] p-5 text-center space-y-3 transition-transform duration-150 ${
+              rolling ? 'scale-[0.98] opacity-90' : 'scale-100'
             }`}
           >
             <div className="flex justify-center">
               <StickerBadge tone={rolling ? 'cream' : 'pink'}>
-                <Sparkle size={13} weight="duotone" />
+                <Sparkle size={13} weight="fill" />
                 {rolling ? 'Mengocok pilihan...' : 'Pilihan Takdir!'}
               </StickerBadge>
             </div>
 
             {selected ? (
               <>
-                <div className="mx-auto h-36 w-28 overflow-hidden rounded-2xl border-2 border-espresso bg-cream">
+                <div className="mx-auto h-36 w-28 overflow-hidden rounded-2xl bg-white shadow-soft-sm">
                   <ItemThumbnail
                     thumbnailUrl={selected.thumbnail_url}
                     sourceUrl={selected.canonical_url ?? selected.original_url}
@@ -117,10 +117,10 @@ export function RandomizerModal({
                 </div>
 
                 <div className="space-y-1">
-                  <p className="text-xs font-bold text-espresso/75">
+                  <p className="text-xs font-medium text-[#8A6A74]">
                     {category.emoji} {category.label}
                   </p>
-                  <h3 className="font-display text-lg font-bold leading-snug text-espresso">
+                  <h3 className="font-display text-lg font-semibold leading-snug text-[#3A232B]">
                     {selected.title}
                   </h3>
                 </div>
@@ -141,7 +141,7 @@ export function RandomizerModal({
             </StickerButton>
             <StickerButton
               type="button"
-              variant="sage"
+              variant="plush"
               size="md"
               disabled={rolling || !selected}
               onClick={() => {
@@ -161,10 +161,10 @@ export function RandomizerModal({
               href={selected.canonical_url ?? selected.original_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-espresso bg-pink px-4 py-2.5 font-display text-sm font-semibold text-espresso shadow-sticker-dark sticker-press"
+              className="w-full inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-[#F3DCE4] bg-white px-4 py-2.5 font-display text-sm font-medium text-[#3A232B] hover:bg-[#FFF7FA] transition-colors"
             >
               Buka Tautan {selected.platform === 'instagram' ? 'Instagram' : 'TikTok'}
-              <ArrowSquareOut size={16} weight="duotone" />
+              <ArrowSquareOut size={16} weight="duotone" className="text-[#8A6A74]" />
             </a>
           ) : null}
         </div>

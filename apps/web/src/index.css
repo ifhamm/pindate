@@ -1,26 +1,36 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cream: #FFFDF7;
-  --color-cream-soft: #FAF6F0;
-  --color-espresso: #3D312A;
-  --color-pink: #FFB5C2;
-  --color-sage: #B8D8BA;
-  --color-butter: #FFE599;
-  --color-sand: #E8D5C4;
+  --color-blush-bg: #FFF5F8;
+  --color-surface: #FFFFFF;
+  --color-blush-soft: #FFF7FA;
+  --color-blush-tint: #FDEEF3;
+  --color-blush-track: #FDEBF1;
+  --color-sakura: #F26A8D;
+  --color-sakura-hover: #E6587D;
+  --color-sakura-lip: #C94568;
+  --color-sakura-soft: #FFE2EB;
+  --color-sakura-deep: #B83258;
+  --color-cocoa: #3A232B;
+  --color-cocoa-muted: #8A6A74;
+  --color-cocoa-sub: #6E505A;
+  --color-rose-border: #F3DCE4;
+  --color-rose-divider: #F5E6EC;
+  --color-star-filled: #F6B24C;
+  --color-star-empty: #ECD8DF;
 
   --font-display: "Fredoka", sans-serif;
-  --font-body: "Nunito", sans-serif;
+  --font-body: "Plus Jakarta Sans", sans-serif;
 
-  --shadow-sticker: 3px 3px 0px #E8D5C4;
-  --shadow-sticker-dark: 3px 3px 0px #3D312A;
+  --shadow-soft: 0 6px 20px -6px rgba(180, 90, 120, 0.09);
+  --shadow-soft-sm: 0 2px 10px -3px rgba(180, 90, 120, 0.10);
 }
 
 @layer base {
   html,
   body {
-    background-color: var(--color-cream-soft);
-    color: var(--color-espresso);
+    background-color: #FFF5F8;
+    color: #3A232B;
     font-family: var(--font-body);
     min-height: 100dvh;
     -webkit-tap-highlight-color: transparent;
@@ -42,54 +52,98 @@
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-.sticker-press {
-  transition: transform 120ms ease, box-shadow 120ms ease;
+.btn-plush {
+  background-color: #F26A8D;
+  color: #FFFFFF;
+  border: none;
+  box-shadow: 0 4px 0 #C94568, 0 8px 18px -4px rgba(242, 106, 141, 0.35);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
 }
 
-.sticker-press:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0px #3D312A;
+.btn-plush:hover:not(:disabled) {
+  background-color: #E6587D;
+}
+
+.btn-plush:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #C94568, 0 3px 8px -2px rgba(242, 106, 141, 0.25);
+}
+
+.center-pin-shadow {
+  box-shadow: 0 8px 20px -4px rgba(242, 106, 141, 0.5);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.rose-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #EBBAC9 transparent;
+}
+
+.rose-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.rose-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rose-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #EBBAC9;
+  border-radius: 9999px;
+}
+
+.rose-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #DFA1B5;
 }
 
 .maplibregl-ctrl-group {
-  border: 2px solid #3D312A !important;
+  border: 1px solid #F3DCE4 !important;
   border-radius: 14px !important;
   overflow: hidden;
-  box-shadow: 2px 2px 0px #E8D5C4 !important;
-  background-color: #FFFDF7 !important;
+  box-shadow: 0 6px 20px -6px rgba(180, 90, 120, 0.14) !important;
+  background-color: #FFFFFF !important;
 }
 
 .maplibregl-ctrl-group button {
-  background-color: #FFFDF7 !important;
-  color: #3D312A !important;
+  background-color: #FFFFFF !important;
+  color: #3A232B !important;
 }
 
 .maplibregl-ctrl-group button + button {
-  border-top: 1.5px solid #E8D5C4 !important;
+  border-top: 1px solid #F5E6EC !important;
 }
 
 .maplibregl-ctrl-attrib {
-  background-color: rgba(255, 253, 247, 0.85) !important;
-  color: #3D312A !important;
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  color: #8A6A74 !important;
   font-size: 9px !important;
 }
 
 .maplibregl-ctrl-attrib a {
-  color: #3D312A !important;
+  color: #6E505A !important;
 }
 
 .pindate-popup .maplibregl-popup-content {
-  border-radius: 12px;
-  border: 2px solid #3D312A;
-  background-color: #FFFDF7;
-  color: #3D312A;
+  border-radius: 14px;
+  border: 1px solid #F3DCE4;
+  background-color: #FFFFFF;
+  color: #3A232B;
   font-family: "Fredoka", sans-serif;
   font-size: 11px;
-  font-weight: 600;
-  padding: 4px 8px;
-  box-shadow: 2px 2px 0px #E8D5C4;
+  font-weight: 500;
+  padding: 5px 10px;
+  box-shadow: 0 6px 20px -6px rgba(180, 90, 120, 0.16);
 }
 
 .pindate-popup .maplibregl-popup-tip {
-  border-top-color: #3D312A;
+  border-top-color: #FFFFFF;
 }

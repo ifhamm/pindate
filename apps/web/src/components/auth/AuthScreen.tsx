@@ -70,21 +70,21 @@ export function AuthScreen() {
   }
 
   return (
-    <main className="min-h-dvh bg-cream-soft px-5 py-8 flex items-center justify-center safe-top safe-bottom">
+    <main className="min-h-dvh bg-[#FFF5F8] px-5 py-8 flex items-center justify-center safe-top safe-bottom">
       <div className="w-full max-w-sm space-y-5">
-        <div className="text-center space-y-2">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-espresso bg-pink shadow-sticker-dark">
-            <MapPin size={34} weight="duotone" className="text-espresso" />
+        <div className="text-center space-y-2.5">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-[#FFE2EB] text-[#F26A8D] shadow-soft">
+            <MapPin size={34} weight="duotone" />
           </div>
-          <div className="space-y-1">
-            <StickerBadge tone="butter">
-              <Sparkle size={13} weight="duotone" />
+          <div className="space-y-1.5">
+            <StickerBadge tone="pink">
+              <Sparkle size={12} weight="fill" />
               TikTok &amp; Instagram Planner
             </StickerBadge>
-            <h1 className="font-display text-3xl font-bold text-espresso">
+            <h1 className="font-display text-3xl font-semibold text-[#3A232B]">
               PinDate
             </h1>
-            <p className="text-sm font-semibold text-espresso/75">
+            <p className="text-sm text-[#8A6A74]">
               Simpan rekomendasi bareng pasangan &amp; teman biar gak tenggelam di chat!
             </p>
           </div>
@@ -92,20 +92,20 @@ export function AuthScreen() {
 
         {!isSupabaseConfigured ? (
           <StickerCard tone="butter" className="p-5 space-y-2">
-            <div className="flex items-center gap-2 font-display font-bold text-espresso">
+            <div className="flex items-center gap-2 font-display font-semibold text-[#B86A14]">
               <WarningCircle size={22} weight="duotone" />
               <span>Konfigurasi Supabase Diperlukan</span>
             </div>
-            <p className="text-xs font-semibold leading-relaxed text-espresso/85">
-              Salin <code className="rounded bg-cream px-1.5 py-0.5 border border-espresso/30">apps/web/.env.example</code> menjadi{' '}
-              <code className="rounded bg-cream px-1.5 py-0.5 border border-espresso/30">apps/web/.env.local</code>, isi{' '}
-              <code className="rounded bg-cream px-1 py-0.5 border border-espresso/30">VITE_SUPABASE_URL</code> dan{' '}
-              <code className="rounded bg-cream px-1 py-0.5 border border-espresso/30">VITE_SUPABASE_ANON_KEY</code>, lalu muat ulang aplikasi.
+            <p className="text-xs leading-relaxed text-[#6E505A]">
+              Salin <code className="rounded bg-white px-1.5 py-0.5 border border-[#F3DCE4]">apps/web/.env.example</code> menjadi{' '}
+              <code className="rounded bg-white px-1.5 py-0.5 border border-[#F3DCE4]">apps/web/.env.local</code>, isi{' '}
+              <code className="rounded bg-white px-1.5 py-0.5 border border-[#F3DCE4]">VITE_SUPABASE_URL</code> dan{' '}
+              <code className="rounded bg-white px-1.5 py-0.5 border border-[#F3DCE4]">VITE_SUPABASE_ANON_KEY</code>, lalu muat ulang aplikasi.
             </p>
           </StickerCard>
         ) : (
           <StickerCard className="p-5 space-y-4">
-            <div className="grid grid-cols-2 gap-2 rounded-2xl border-2 border-espresso bg-cream-soft p-1">
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-[#FDEBF1] p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -113,10 +113,11 @@ export function AuthScreen() {
                   setError(null);
                   setNotice(null);
                 }}
-                className={`rounded-xl py-2 font-display text-sm font-semibold cursor-pointer transition ${mode === 'login'
-                    ? 'bg-pink border-2 border-espresso text-espresso'
-                    : 'text-espresso/65 border-2 border-transparent'
-                  }`}
+                className={`rounded-full py-2 font-display text-sm cursor-pointer transition-all ${
+                  mode === 'login'
+                    ? 'bg-white text-[#3A232B] font-semibold shadow-soft-sm'
+                    : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
+                }`}
               >
                 Masuk
               </button>
@@ -127,32 +128,33 @@ export function AuthScreen() {
                   setError(null);
                   setNotice(null);
                 }}
-                className={`rounded-xl py-2 font-display text-sm font-semibold cursor-pointer transition ${mode === 'signup'
-                    ? 'bg-sage border-2 border-espresso text-espresso'
-                    : 'text-espresso/65 border-2 border-transparent'
-                  }`}
+                className={`rounded-full py-2 font-display text-sm cursor-pointer transition-all ${
+                  mode === 'signup'
+                    ? 'bg-white text-[#3A232B] font-semibold shadow-soft-sm'
+                    : 'text-[#8A6A74] font-medium hover:text-[#3A232B]'
+                }`}
               >
                 Daftar
               </button>
             </div>
 
             {error ? (
-              <div className="rounded-2xl border-2 border-espresso bg-pink/40 px-3.5 py-2.5 text-xs font-bold text-espresso flex items-start gap-2">
+              <div className="rounded-2xl bg-[#FFF0F5] px-4 py-3 text-xs font-semibold text-[#B83258] flex items-start gap-2">
                 <WarningCircle size={16} weight="duotone" className="mt-0.5 shrink-0" />
                 <span>{error}</span>
               </div>
             ) : null}
 
             {notice ? (
-              <div className="rounded-2xl border-2 border-espresso bg-sage/50 px-3.5 py-2.5 text-xs font-bold text-espresso">
+              <div className="rounded-2xl bg-[#E6F5EC] px-4 py-3 text-xs font-medium text-[#2B7A50]">
                 {notice}
               </div>
             ) : null}
 
-            <form onSubmit={handleSubmit} className="space-y-3">
+            <form onSubmit={handleSubmit} className="space-y-3.5">
               {mode === 'signup' ? (
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-espresso/80 pl-1">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-[#6E505A]">
                     Nama panggilan
                   </label>
                   <StickerInput
@@ -165,9 +167,9 @@ export function AuthScreen() {
                 </div>
               ) : null}
 
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-espresso/80 pl-1 flex items-center gap-1">
-                  <EnvelopeSimple size={14} weight="duotone" />
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-[#6E505A] flex items-center gap-1.5">
+                  <EnvelopeSimple size={14} weight="duotone" className="text-[#F26A8D]" />
                   Email
                 </label>
                 <StickerInput
@@ -180,9 +182,9 @@ export function AuthScreen() {
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-espresso/80 pl-1 flex items-center gap-1">
-                  <LockKey size={14} weight="duotone" />
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-[#6E505A] flex items-center gap-1.5">
+                  <LockKey size={14} weight="duotone" className="text-[#F26A8D]" />
                   Kata sandi
                 </label>
                 <StickerInput
@@ -198,18 +200,18 @@ export function AuthScreen() {
 
               <StickerButton
                 type="submit"
-                variant={mode === 'login' ? 'pink' : 'sage'}
+                variant="plush"
                 size="lg"
                 loading={submitting}
-                className="w-full mt-1"
+                className="w-full mt-1 rounded-2xl py-3.5"
               >
                 {mode === 'login' ? 'Masuk ke PinDate' : 'Buat Akun Baru'}
               </StickerButton>
             </form>
 
             <div className="relative py-1 flex items-center justify-center">
-              <div className="absolute inset-x-0 border-t-2 border-dashed border-sand" />
-              <span className="relative bg-cream px-3 text-xs font-bold text-espresso/60">
+              <div className="absolute inset-x-0 border-t border-[#F5E6EC]" />
+              <span className="relative bg-white px-3 text-xs font-medium text-[#8A6A74]">
                 atau
               </span>
             </div>
@@ -222,7 +224,7 @@ export function AuthScreen() {
               onClick={handleGoogle}
               className="w-full"
             >
-              <GoogleLogo size={20} weight="duotone" />
+              <GoogleLogo size={18} weight="bold" className="text-[#F26A8D]" />
               Lanjut dengan Google
             </StickerButton>
           </StickerCard>

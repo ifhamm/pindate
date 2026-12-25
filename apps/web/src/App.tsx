@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { CircleNotch } from '@phosphor-icons/react';
 import { AuthScreen } from './components/auth/AuthScreen.tsx';
 import { GachaView } from './components/gacha/GachaView.tsx';
 import { ItemDetailModal } from './components/items/ItemDetailModal.tsx';
@@ -28,9 +29,9 @@ const LazyItineraryView = lazy(
 
 function LoadingScreen({ label }: { label: string }) {
   return (
-    <main className="min-h-dvh bg-cream-soft flex flex-col items-center justify-center gap-3 px-6">
-      <div className="h-10 w-10 rounded-full border-4 border-espresso border-t-pink animate-spin" />
-      <p className="font-display text-sm font-semibold text-espresso/80">
+    <main className="min-h-dvh bg-[#FFF5F8] flex flex-col items-center justify-center gap-3 px-6">
+      <CircleNotch size={36} weight="bold" className="text-[#F26A8D] animate-spin" />
+      <p className="font-display text-sm font-medium text-[#8A6A74]">
         {label}
       </p>
     </main>
@@ -39,8 +40,8 @@ function LoadingScreen({ label }: { label: string }) {
 
 function TabFallback() {
   return (
-    <div className="h-56 rounded-3xl border-2 border-espresso/20 bg-cream flex items-center justify-center">
-      <div className="h-8 w-8 rounded-full border-4 border-espresso border-t-pink animate-spin" />
+    <div className="h-56 rounded-[22px] border border-[#F3DCE4] bg-white shadow-soft flex items-center justify-center">
+      <CircleNotch size={28} weight="bold" className="text-[#F26A8D] animate-spin" />
     </div>
   );
 }
@@ -274,10 +275,10 @@ function AuthenticatedApp() {
         onClose={() => setQuickItinItem(null)}
         title="Masukkan ke Itinerary"
       >
-        <div className="space-y-3">
+        <div className="space-y-4">
           {quickItinItem ? (
-            <p className="text-xs font-bold text-espresso/75">
-              Item: <span className="text-espresso">{quickItinItem.title}</span>
+            <p className="text-xs text-[#8A6A74]">
+              Item: <span className="font-semibold text-[#3A232B]">{quickItinItem.title}</span>
             </p>
           ) : null}
 
@@ -299,8 +300,8 @@ function AuthenticatedApp() {
             </div>
           ) : null}
 
-          <div className="pt-2 border-t-2 border-dashed border-sand space-y-2">
-            <p className="text-xs font-bold text-espresso/75">
+          <div className="pt-3 border-t border-[#F5E6EC] space-y-2">
+            <p className="text-xs font-medium text-[#8A6A74]">
               Atau buat Itinerary baru:
             </p>
             <div className="flex gap-2">
@@ -312,7 +313,7 @@ function AuthenticatedApp() {
               />
               <StickerButton
                 type="button"
-                variant="sage"
+                variant="plush"
                 size="md"
                 loading={quickItinSaving}
                 onClick={() => void handleQuickCreateAndAssign()}
