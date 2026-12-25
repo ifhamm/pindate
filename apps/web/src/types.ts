@@ -52,6 +52,21 @@ export interface WishlistItem {
   updated_at: string;
 }
 
+export interface ItemReview {
+  id: string;
+  item_id: string;
+  space_id: string;
+  user_id: string;
+  rating: number | null;
+  review: string | null;
+  created_at: string;
+  updated_at: string;
+  profile?: {
+    display_name: string | null;
+    avatar_url: string | null;
+  } | null;
+}
+
 export interface PlaceCandidate {
   place_name: string;
   address: string | null;

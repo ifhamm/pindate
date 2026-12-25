@@ -817,4 +817,98 @@ describe('PinDate API', () => {
       error: null,
     });
   });
+
+  it('rejects missing or disallowed URLs on GET /api/thumbnail with 400', async () => {
+    const app = createApp({
+      fetchImpl: createMockFetch(() => new Response('unexpected', { status: 500 })),
+    });
+
+    const missing = await app.request('/api/thumbnail', {}, TEST_ENV);
+    assert.equal(missing.status, 400);
+
+    const disallowed = await app.request(
+      `/api/thumbnail?url=${encodeURIComponent('https://example.com/photo.jpg')}`,
+      {},
+      TEST_ENV
+    );
+    assert.equal(disallowed.status, 400);
+  });
+
+  it('proxies TikTok thumbnail bytes with long edge cache on GET /api/thumbnail', async () => {
+    const fakeBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    const app = createApp({
+      fetchImpl: createMockFetch((url) => {
+        if (url === 'https://www.tiktok.com/@kulinerjkt/video/123456') {
+          return new Response('ok', { status: 200 });
+        }
+        if (url.startsWith('https://www.tiktok.com/oembed?url=')) {
+          return Response.json({
+            title: 'Bakmi Enak',
+            author_name: 'kulinerjkt',
+            thumbnail_url: 'https://p16-common-sign.tiktokcdn-eu.com/cover.jpg',
+          });
+        }
+        if (url === 'https://p16-common-sign.tiktokcdn-eu.com/cover.jpg') {
+          return new Response(fakeBytes, {
+            status: 200,
+            headers: { 'Content-Type': 'image/jpeg' },
+          });
+        }
+        return new Response('not found', { status: 404 });
+      }),
+    });
+
+    const res = await app.request(
+      `/api/thumbnail?url=${encodeURIComponent('https://www.tiktok.com/@kulinerjkt/video/123456')}`,
+      {},
+      TEST_ENV
+    );
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('Content-Type'), 'image/jpeg');
+    assert.equal(res.headers.get('Cross-Origin-Resource-Policy'), 'cross-origin');
+    assert.match(res.headers.get('Cache-Control') ?? '', /max-age=604800/);
+    const body = new Uint8Array(await res.arrayBuffer());
+    assert.deepEqual(body, fakeBytes);
+  });
+
+  it('returns 404 on GET /api/thumbnail when metadata has no thumbnail or image fetch fails', async () => {
+    const noThumbApp = createApp({
+      fetchImpl: createMockFetch((url) => {
+        if (url.startsWith('https://www.tiktok.com/oembed?url=')) {
+          return new Response('blocked', { status: 429 });
+        }
+        return new Response('<html></html>', {
+          status: 200,
+          headers: { 'Content-Type': 'text/html' },
+        });
+      }),
+    });
+    const noThumbRes = await noThumbApp.request(
+      `/api/thumbnail?url=${encodeURIComponent('https://www.tiktok.com/@u/video/1')}`,
+      {},
+      TEST_ENV
+    );
+    assert.equal(noThumbRes.status, 404);
+
+    const badImgApp = createApp({
+      fetchImpl: createMockFetch((url) => {
+        if (url.startsWith('https://www.tiktok.com/oembed?url=')) {
+          return Response.json({
+            title: 'Test',
+            thumbnail_url: 'https://p16-common-sign.tiktokcdn-eu.com/expired.jpg',
+          });
+        }
+        if (url === 'https://p16-common-sign.tiktokcdn-eu.com/expired.jpg') {
+          return new Response('forbidden', { status: 403 });
+        }
+        return new Response('ok', { status: 200 });
+      }),
+    });
+    const badImgRes = await badImgApp.request(
+      `/api/thumbnail?url=${encodeURIComponent('https://www.tiktok.com/@u/video/2')}`,
+      {},
+      TEST_ENV
+    );
+    assert.equal(badImgRes.status, 404);
+  });
 });

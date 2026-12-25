@@ -3,6 +3,7 @@ import { Shuffle, WarningCircle } from '@phosphor-icons/react';
 import {
   CATEGORIES,
   type ItemCategory,
+  type ItemReview,
   type ItemStatus,
   type WishlistItem,
 } from '../../types.ts';
@@ -15,6 +16,7 @@ type CategoryFilter = 'all' | ItemCategory;
 
 interface WishlistViewProps {
   items: WishlistItem[];
+  reviewsByItemId: Record<string, ItemReview[]>;
   loading: boolean;
   error: string | null;
   onSelectItem: (item: WishlistItem) => void;
@@ -24,6 +26,7 @@ interface WishlistViewProps {
 
 export function WishlistView({
   items,
+  reviewsByItemId,
   loading,
   error,
   onSelectItem,
@@ -163,7 +166,12 @@ export function WishlistView({
       ) : (
         <div className="space-y-3">
           {filteredItems.map((item) => (
-            <ItemCard key={item.id} item={item} onSelect={onSelectItem} />
+            <ItemCard
+              key={item.id}
+              item={item}
+              reviews={reviewsByItemId[item.id] ?? []}
+              onSelect={onSelectItem}
+            />
           ))}
         </div>
       )}

@@ -11,7 +11,7 @@ import {
   StickerBadge,
   StickerButton,
 } from '../ui/StickerPrimitives.tsx';
-import { ThumbnailPlaceholder } from './ItemCard.tsx';
+import { ItemThumbnail } from './ItemCard.tsx';
 
 interface RandomizerModalProps {
   open: boolean;
@@ -28,7 +28,6 @@ export function RandomizerModal({
 }: RandomizerModalProps) {
   const [rolling, setRolling] = useState(false);
   const [selected, setSelected] = useState<WishlistItem | null>(null);
-  const [imgFailed, setImgFailed] = useState(false);
 
   const pickRandom = useCallback(() => {
     if (candidates.length === 0) {
@@ -38,7 +37,6 @@ export function RandomizerModal({
     }
 
     setRolling(true);
-    setImgFailed(false);
 
     if (candidates.length === 1) {
       window.setTimeout(() => {
@@ -107,21 +105,15 @@ export function RandomizerModal({
             {selected ? (
               <>
                 <div className="mx-auto h-36 w-28 overflow-hidden rounded-2xl border-2 border-espresso bg-cream">
-                  {selected.thumbnail_url && !imgFailed ? (
-                    <img
-                      src={selected.thumbnail_url}
-                      alt={selected.title}
-                      referrerPolicy="no-referrer"
-                      onError={() => setImgFailed(true)}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <ThumbnailPlaceholder
-                      category={selected.category}
-                      platform={selected.platform}
-                      className="h-full w-full"
-                    />
-                  )}
+                  <ItemThumbnail
+                    thumbnailUrl={selected.thumbnail_url}
+                    sourceUrl={selected.canonical_url ?? selected.original_url}
+                    title={selected.title}
+                    category={selected.category}
+                    platform={selected.platform}
+                    loading="eager"
+                    className="h-full w-full"
+                  />
                 </div>
 
                 <div className="space-y-1">

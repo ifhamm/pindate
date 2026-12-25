@@ -4,11 +4,14 @@ import {
   LinkSimple,
   MagicWand,
   Sparkle,
+  Star,
   TiktokLogo,
   WarningCircle,
 } from '@phosphor-icons/react';
 import { useAuth } from '../../contexts/AuthContext.tsx';
+import type { UpsertReviewInput } from '../../hooks/useSpaceItems.ts';
 import { enrichItemWithAI, resolveLinkMetadata } from '../../lib/api.ts';
+import type { Coordinates } from '../../lib/geo.ts';
 import { extractSupportedLink } from '../../lib/link-parser.ts';
 import { supabase } from '../../lib/supabase.ts';
 import {
@@ -18,15 +21,14 @@ import {
   type Platform,
   type WishlistItem,
 } from '../../types.ts';
+import { LocationPicker, type LocationValue } from '../maps/LocationPicker.tsx';
 import {
   BottomSheet,
   StickerBadge,
   StickerButton,
   StickerInput,
 } from '../ui/StickerPrimitives.tsx';
-import { ThumbnailPlaceholder } from './ItemCard.tsx';
-import { LocationPicker, type LocationValue } from '../maps/LocationPicker.tsx';
-import type { Coordinates } from '../../lib/geo.ts';
+import { ItemThumbnail } from './ItemCard.tsx';
 
 interface SaveItemModalProps {
   open: boolean;
@@ -36,6 +38,7 @@ interface SaveItemModalProps {
   userCoords?: Coordinates | null;
   onClose: () => void;
   onSaved: (item: WishlistItem) => void;
+  onUpsertReview?: (input: UpsertReviewInput) => Promise<unknown>;
 }
 
 export function SaveItemModal({
@@ -46,6 +49,7 @@ export function SaveItemModal({
   userCoords,
   onClose,
   onSaved,
+  onUpsertReview,
 }: SaveItemModalProps) {
   const { user, session } = useAuth();
   const [urlInput, setUrlInput] = useState('');
@@ -54,11 +58,12 @@ export function SaveItemModal({
   const [title, setTitle] = useState('');
   const [authorName, setAuthorName] = useState('');
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
-  const [thumbFailed, setThumbFailed] = useState(false);
   const [category, setCategory] = useState<ItemCategory>('kuliner');
   const [status, setStatus] = useState<ItemStatus>('wishlist');
   const [plannedDate, setPlannedDate] = useState('');
   const [notes, setNotes] = useState('');
+  const [rating, setRating] = useState<number | null>(null);
+  const [review, setReview] = useState('');
   const [location, setLocation] = useState<LocationValue>({
     place_name: null,
     address: null,
@@ -146,7 +151,6 @@ export function SaveItemModal({
       setPlatform(parsed.platform);
       setResolving(true);
       setUsedFallback(false);
-      setThumbFailed(false);
 
       const meta = await resolveLinkMetadata(
         parsed.url,
@@ -180,15 +184,17 @@ export function SaveItemModal({
     if (!open) return;
 
     setError(null);
+    setAiNotice(null);
     setTitle('');
     setAuthorName('');
     setThumbnailUrl(null);
     setCanonicalUrl(null);
-    setThumbFailed(false);
     setCategory('kuliner');
     setStatus('wishlist');
     setPlannedDate('');
     setNotes('');
+    setRating(null);
+    setReview('');
     setLocation({
       place_name: null,
       address: null,
@@ -229,6 +235,8 @@ export function SaveItemModal({
       return;
     }
 
+    const cleanReview = review.trim() || null;
+
     setSubmitting(true);
     try {
       const { data, error: insertError } = await supabase
@@ -246,6 +254,8 @@ export function SaveItemModal({
           status,
           planned_date: status === 'planned' && plannedDate ? plannedDate : null,
           notes: notes.trim() || null,
+          rating: status === 'done' ? rating : null,
+          review: status === 'done' ? cleanReview : null,
           place_name: location.place_name,
           address: location.address,
           latitude: location.latitude,
@@ -260,7 +270,23 @@ export function SaveItemModal({
         return;
       }
 
-      onSaved(data as WishlistItem);
+      const savedItem = data as WishlistItem;
+
+      if (
+        status === 'done' &&
+        (rating !== null || cleanReview !== null) &&
+        onUpsertReview
+      ) {
+        await onUpsertReview({
+          item_id: savedItem.id,
+          space_id: spaceId,
+          user_id: user.id,
+          rating,
+          review: cleanReview,
+        });
+      }
+
+      onSaved(savedItem);
       onClose();
     } finally {
       setSubmitting(false);
@@ -320,21 +346,15 @@ export function SaveItemModal({
 
         <div className="flex items-center gap-3 rounded-2xl border-2 border-espresso bg-cream-soft p-3">
           <div className="h-20 w-16 shrink-0 overflow-hidden rounded-xl border-2 border-espresso bg-cream">
-            {thumbnailUrl && !thumbFailed ? (
-              <img
-                src={thumbnailUrl}
-                alt={title || 'Preview'}
-                referrerPolicy="no-referrer"
-                onError={() => setThumbFailed(true)}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <ThumbnailPlaceholder
-                category={category}
-                platform={platform}
-                className="h-full w-full"
-              />
-            )}
+            <ItemThumbnail
+              thumbnailUrl={thumbnailUrl}
+              sourceUrl={canonicalUrl ?? urlInput}
+              title={title || 'Preview'}
+              category={category}
+              platform={platform}
+              loading="eager"
+              className="h-full w-full"
+            />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <StickerBadge tone={platform === 'instagram' ? 'pink' : 'sand'}>
@@ -446,25 +466,25 @@ export function SaveItemModal({
           <label className="text-xs font-bold text-espresso/80 pl-1">
             Status Awal
           </label>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setStatus('wishlist')}
-              className={`rounded-2xl border-2 border-espresso py-2 font-display text-xs font-semibold cursor-pointer ${
-                status === 'wishlist' ? 'bg-pink shadow-sticker-dark' : 'bg-cream'
-              }`}
-            >
-              Wishlist
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatus('planned')}
-              className={`rounded-2xl border-2 border-espresso py-2 font-display text-xs font-semibold cursor-pointer ${
-                status === 'planned' ? 'bg-butter shadow-sticker-dark' : 'bg-cream'
-              }`}
-            >
-              Rencana (Planned)
-            </button>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                { id: 'wishlist', label: 'Wishlist', bg: 'bg-pink' },
+                { id: 'planned', label: 'Rencana', bg: 'bg-butter' },
+                { id: 'done', label: 'Selesai', bg: 'bg-sage' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setStatus(opt.id)}
+                className={`rounded-2xl border-2 border-espresso py-2 font-display text-xs font-semibold cursor-pointer ${
+                  status === opt.id ? `${opt.bg} shadow-sticker-dark` : 'bg-cream'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -480,15 +500,45 @@ export function SaveItemModal({
                 onChange={(e) => setPlannedDate(e.target.value)}
               />
             </div>
+          </div>
+        ) : null}
+
+        {status === 'done' ? (
+          <div className="space-y-3 rounded-2xl border-2 border-dashed border-sand bg-sage/25 p-3.5">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-espresso/80 pl-1">
+                Rating Kamu (1–5 bintang)
+              </label>
+              <div className="flex items-center gap-2">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setRating((prev) => (prev === star ? null : star))}
+                    aria-label={`Beri ${star} bintang`}
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl border-2 border-espresso cursor-pointer sticker-press ${
+                      star <= (rating ?? 0) ? 'bg-butter' : 'bg-cream'
+                    }`}
+                  >
+                    <Star
+                      size={20}
+                      weight={star <= (rating ?? 0) ? 'fill' : 'duotone'}
+                      className="text-espresso"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="space-y-1">
               <label className="text-xs font-bold text-espresso/80 pl-1">
-                Catatan
+                Ulasan Singkat Kamu
               </label>
               <textarea
                 rows={2}
-                placeholder="Misal: pergi jam 5 sore biar gak antre..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Worth it banget gak? Menu favorit? Anggota lain juga bisa tambah ulasan nanti!"
+                value={review}
+                onChange={(e) => setReview(e.target.value)}
+                maxLength={1000}
                 className="w-full rounded-2xl border-2 border-espresso bg-cream px-4 py-2.5 text-sm font-semibold text-espresso placeholder:text-espresso/45 focus:outline-none focus:ring-2 focus:ring-pink"
               />
             </div>
@@ -504,12 +554,12 @@ export function SaveItemModal({
 
         <StickerButton
           type="submit"
-          variant="pink"
+          variant={status === 'done' ? 'sage' : 'pink'}
           size="lg"
           loading={submitting}
           className="w-full"
         >
-          Simpan Item
+          {status === 'done' ? 'Simpan sebagai Selesai' : 'Simpan Item'}
         </StickerButton>
       </form>
     </BottomSheet>

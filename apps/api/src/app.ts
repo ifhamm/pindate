@@ -7,7 +7,11 @@ import {
 import { InvalidMapsLinkError, resolveGoogleMapsUrl } from './lib/maps-resolver.ts';
 import { fetchInstagramMetadata, fetchTikTokMetadata } from './lib/metadata.ts';
 import { searchPlacesNominatim } from './lib/places.ts';
-import { InvalidLinkError, resolveCanonicalUrl } from './lib/url-resolver.ts';
+import {
+  InvalidLinkError,
+  detectAllowedPlatform,
+  resolveCanonicalUrl,
+} from './lib/url-resolver.ts';
 import { requireSupabaseAuth } from './middleware/auth.ts';
 import type { AppVariables, Bindings, ResolveLinkResponse } from './types.ts';
 
@@ -93,6 +97,112 @@ export function createApp(options: { fetchImpl?: typeof fetch } = {}) {
     };
 
     return c.json(payload, 200);
+  });
+
+  app.get('/api/thumbnail', async (c) => {
+    const rawUrl = (c.req.query('url') ?? '').trim();
+    if (!detectAllowedPlatform(rawUrl)) {
+      return c.json(
+        { ok: false, error: 'URL harus berasal dari TikTok atau Instagram (HTTPS).' },
+        400
+      );
+    }
+
+    const cacheKey = new Request(
+      `https://cache.pindate.internal/v1/thumbnail?url=${encodeURIComponent(rawUrl)}`
+    );
+
+    const edgeCache =
+      typeof caches !== 'undefined' && 'default' in caches
+        ? (caches as unknown as { default: Cache }).default
+        : null;
+
+    if (edgeCache) {
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) {
+        return new Response(cached.body, {
+          status: 200,
+          headers: {
+            'Content-Type': cached.headers.get('Content-Type') ?? 'image/jpeg',
+            'Cache-Control': 'public, max-age=604800, s-maxage=604800',
+            'Cross-Origin-Resource-Policy': 'cross-origin',
+          },
+        });
+      }
+    }
+
+    let resolved: { platform: 'tiktok' | 'instagram'; originalUrl: string; canonicalUrl: string };
+    try {
+      resolved = await resolveCanonicalUrl(rawUrl, { fetchImpl });
+    } catch (err) {
+      if (err instanceof InvalidLinkError) {
+        return c.json({ ok: false, error: err.message }, 400);
+      }
+      throw err;
+    }
+
+    const metadata =
+      resolved.platform === 'tiktok'
+        ? await fetchTikTokMetadata(
+            resolved.canonicalUrl,
+            fetchImpl,
+            5000,
+            resolved.originalUrl
+          )
+        : await fetchInstagramMetadata(resolved.canonicalUrl, fetchImpl, 5000);
+
+    if (!metadata.thumbnail_url) {
+      return new Response('Thumbnail not found', {
+        status: 404,
+        headers: { 'Cache-Control': 'public, max-age=300' },
+      });
+    }
+
+    let imgRes: Response;
+    try {
+      imgRes = await fetchImpl(metadata.thumbnail_url, {
+        method: 'GET',
+        redirect: 'follow',
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+          Referer:
+            resolved.platform === 'instagram'
+              ? 'https://www.instagram.com/'
+              : 'https://www.tiktok.com/',
+        },
+        signal: AbortSignal.timeout(6000),
+      });
+    } catch {
+      return new Response('Thumbnail fetch failed', {
+        status: 404,
+        headers: { 'Cache-Control': 'public, max-age=300' },
+      });
+    }
+
+    const contentType = imgRes.headers.get('content-type') ?? '';
+    if (!imgRes.ok || !contentType.toLowerCase().startsWith('image/')) {
+      return new Response('Thumbnail not available', {
+        status: 404,
+        headers: { 'Cache-Control': 'public, max-age=300' },
+      });
+    }
+
+    const response = new Response(imgRes.body, {
+      status: 200,
+      headers: {
+        'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=604800, s-maxage=604800',
+        'Cross-Origin-Resource-Policy': 'cross-origin',
+      },
+    });
+
+    if (edgeCache) {
+      c.executionCtx.waitUntil(edgeCache.put(cacheKey, response.clone()));
+    }
+
+    return response;
   });
 
   app.get('/api/places/search', requireSupabaseAuth(fetchImpl), async (c) => {

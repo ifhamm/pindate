@@ -32,6 +32,14 @@ export interface ResolveMapsResult {
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
 
+export function buildThumbnailProxyUrl(
+  sourceUrl: string | null | undefined
+): string | null {
+  const trimmed = sourceUrl?.trim();
+  if (!apiBaseUrl || !trimmed) return null;
+  return `${apiBaseUrl}/api/thumbnail?url=${encodeURIComponent(trimmed)}`;
+}
+
 export async function resolveLinkMetadata(
   url: string,
   accessToken: string | undefined,

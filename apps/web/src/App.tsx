@@ -50,10 +50,13 @@ function AuthenticatedApp() {
   const { activeSpace, loading: spacesLoading } = useSpaces();
   const {
     items,
+    reviewsByItemId,
     loading: itemsLoading,
     error: itemsError,
     upsertLocalItem,
     removeLocalItem,
+    upsertReview,
+    deleteReview,
   } = useSpaceItems(activeSpace?.id ?? null);
 
   const geo = useGeolocation();
@@ -225,6 +228,7 @@ function AuthenticatedApp() {
       ) : (
         <WishlistView
           items={items}
+          reviewsByItemId={reviewsByItemId}
           loading={itemsLoading}
           error={itemsError}
           onSelectItem={(item) => {
@@ -247,10 +251,12 @@ function AuthenticatedApp() {
         userCoords={geo.coords}
         onClose={() => setSaveModalOpen(false)}
         onSaved={(item) => upsertLocalItem(item)}
+        onUpsertReview={upsertReview}
       />
 
       <ItemDetailModal
         item={selectedItem}
+        reviews={selectedItem ? reviewsByItemId[selectedItem.id] ?? [] : []}
         initialStatusOverride={detailStatusOverride}
         userCoords={geo.coords}
         onClose={() => {
@@ -259,6 +265,8 @@ function AuthenticatedApp() {
         }}
         onUpdated={(item) => upsertLocalItem(item)}
         onDeleted={(id) => removeLocalItem(id)}
+        onUpsertReview={upsertReview}
+        onDeleteReview={deleteReview}
       />
 
       <BottomSheet
